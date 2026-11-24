@@ -5,25 +5,16 @@ import Typography from '@mui/material/Typography';
 import Image from 'next/image';
 import { FC } from 'react';
 
-import noResultsImg from '../../asset/no-results-crop.webp';
-
 interface ErrorProps {
     message?: string;
-    buttonHref?: string;
-    buttonText?: string;
 }
 
 const Error: FC<ErrorProps> = (props) => {
-    const { message, buttonHref = '/planner', buttonText = 'Go to Roadmap' } = props;
+    const { message } = props;
 
     return (
         <div className="error">
-            <Image
-                src={noResultsImg.src}
-                width={noResultsImg.width / 2}
-                height={noResultsImg.height / 2}
-                alt="no results"
-            />
+            <Image src="/no-results-crop.webp" width={334} height={164} alt="no results" preload />
             <Typography variant="h5" component="h1" gutterBottom>
                 404 PAGE NOT FOUND
             </Typography>
@@ -32,8 +23,8 @@ const Error: FC<ErrorProps> = (props) => {
                     {message}
                 </Typography>
             )}
-            <Button variant="contained" href={buttonHref}>
-                {buttonText}
+            <Button variant="contained" href={'/planner'}>
+                {'Go to Roadmap'}
             </Button>
         </div>
     );
