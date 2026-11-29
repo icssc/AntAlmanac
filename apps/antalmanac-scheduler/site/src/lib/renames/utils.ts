@@ -4,9 +4,8 @@ import {
     type CourseRename,
     type CourseRenameKey,
 } from '$lib/renames/renames';
-import type { AggregateGrades } from '@packages/anteater-api/types';
-import { buildCourseId } from '@packages/anteater-api/utils';
 import type { CourseGradeDistribution } from '@packages/anteater-api/types';
+import { buildCourseId } from '@packages/anteater-api/utils';
 
 export function getCourseRenameByCurrentId(deptCode: string, courseNumber: string): CourseRename | undefined {
     return COURSE_RENAMES_BY_CURRENT.get(buildCourseId(deptCode, courseNumber));
