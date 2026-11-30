@@ -46,6 +46,9 @@ export const GpaCell = ({ section, course }: GpaCellProps) => {
     if (!gpa && !areOverallGradesLoading) {
         gpa = overallGrades?.averageGPA?.toFixed(2);
     }
+    if (!gpa && !areSectionInstructorGradesLoading && !areOverallGradesLoading) {
+        gpa = 'GPA';
+    }
 
     return (
         <TableBodyCellContainer>
@@ -58,7 +61,7 @@ export const GpaCell = ({ section, course }: GpaCellProps) => {
                 }}
                 onClick={handleClick}
             >
-                {areSectionInstructorGradesLoading ? null : gpa || 'GPA'}
+                {gpa}
             </ButtonBase>
 
             <Popover
