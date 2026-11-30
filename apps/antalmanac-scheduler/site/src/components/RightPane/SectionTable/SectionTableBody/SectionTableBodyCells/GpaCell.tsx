@@ -42,12 +42,14 @@ export const GpaCell = ({ section, course }: GpaCellProps) => {
     let gpa = null;
     if (!areSectionInstructorGradesLoading) {
         gpa = instructorGpa;
-    }
-    if (!gpa && !areOverallGradesLoading) {
-        gpa = overallGrades?.averageGPA?.toFixed(2);
-    }
-    if (!gpa && !areSectionInstructorGradesLoading && !areOverallGradesLoading) {
-        gpa = 'GPA';
+
+        if (!gpa && !areOverallGradesLoading) {
+            gpa = overallGrades?.averageGPA?.toFixed(2);
+
+            if (!gpa) {
+                gpa = 'GPA';
+            }
+        }
     }
 
     return (
