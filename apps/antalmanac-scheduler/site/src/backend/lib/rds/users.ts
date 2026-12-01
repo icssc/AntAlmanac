@@ -1,7 +1,7 @@
 import { loadSchedules } from '$backend/lib/rds/helpers';
 import type { Database, DatabaseOrTransaction } from '$backend/lib/rds/types';
 import type { ScheduleSaveState } from '@packages/antalmanac-types';
-import { type User, accounts, schedules, users } from '@packages/db/src/schema';
+import { accounts, schedules, users } from '@packages/db/src/schema';
 import { and, eq, sql } from 'drizzle-orm';
 
 export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
@@ -19,9 +19,9 @@ export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
 export async function getGuestScheduleByUsername(
     db: DatabaseOrTransaction,
     username: string
-): Promise<(User & { userData: ScheduleSaveState }) | null> {
+): Promise<{ imported: boolean | null; userData: ScheduleSaveState } | null> {
     const row = await db
-        .select()
+        .select({ id: users.id, imported: users.imported, currentScheduleId: users.currentScheduleId })
         .from(accounts)
         .innerJoin(users, eq(accounts.userId, users.id))
         .where(and(eq(accounts.accountType, 'GUEST'), eq(accounts.providerAccountId, username)))
@@ -32,16 +32,16 @@ export async function getGuestScheduleByUsername(
         return null;
     }
 
-    const userId = row.users.id;
+    const userId = row.id;
 
     const userSchedules = await loadSchedules(db, eq(schedules.userId, userId));
 
-    const scheduleIndex = row.users.currentScheduleId
-        ? userSchedules.findIndex((s) => s.id === row.users.currentScheduleId)
+    const scheduleIndex = row.currentScheduleId
+        ? userSchedules.findIndex((s) => s.id === row.currentScheduleId)
         : userSchedules.length;
 
     return {
-        ...row.users,
+        imported: row.imported,
         userData: {
             schedules: userSchedules,
             scheduleIndex,
@@ -55,9 +55,15 @@ export async function getGuestScheduleByUsername(
 export async function getUserFriendDataByUid(
     db: DatabaseOrTransaction,
     userId: string
-): Promise<(User & { userData: ScheduleSaveState }) | null> {
+): Promise<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    avatar: string | null;
+    userData: ScheduleSaveState;
+} | null> {
     const user = await db
-        .select()
+        .select({ id: users.id, name: users.name, email: users.email, avatar: users.avatar })
         .from(users)
         .where(eq(users.id, userId))
         .then((res) => res[0] ?? null);
