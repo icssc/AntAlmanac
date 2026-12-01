@@ -74,7 +74,7 @@ export function getLatestRenamedCourseIdentifier(deptCode: string, courseNumber:
     return current;
 }
 
-type GradeCountKey = Exclude<keyof Distribution, 'averageGPA' | 'department' | 'courseNumber'>;
+type GradeCountKey = Exclude<keyof CourseGradeDistribution, 'averageGPA' | 'department' | 'courseNumber'>;
 
 export function isGradeDistributionKeyCount(key: string): key is GradeCountKey {
     return key !== 'averageGPA' && key !== 'department' && key !== 'courseNumber';
