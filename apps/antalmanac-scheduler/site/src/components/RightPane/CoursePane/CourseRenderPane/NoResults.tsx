@@ -1,4 +1,5 @@
 import { CourseRenamedBanner } from '$components/RightPane/CoursePane/CourseRenderPane/CourseRenamedBanner';
+import { MultiGeBanner } from '$components/RightPane/CoursePane/CourseRenderPane/MultiGeBanner';
 import { PlannerCourseLinkBanner } from '$components/RightPane/CoursePane/CourseRenderPane/PlannerCourseLinkBanner';
 import type { CourseSearchParams } from '$components/RightPane/CoursePane/SearchParams/types';
 import { useIsDarkMode } from '$hooks/useIsDarkMode';
@@ -27,6 +28,7 @@ export function NoResults({ formData }: NoResultsProps) {
         >
             <PlannerCourseLinkBanner deptValue={formData.deptValue} courseNumber={courseNumber} termName={termLabel} />
             <CourseRenamedBanner deptValue={formData.deptValue} courseNumber={courseNumber} />
+            <MultiGeBanner ge={formData.ge} />
 
             <Image
                 src={isDark ? '/course-search/dark-no-results.png' : '/course-search/no-results.png'}
