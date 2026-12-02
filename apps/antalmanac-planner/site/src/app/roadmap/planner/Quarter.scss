@@ -74,6 +74,20 @@ div.quarter {
     background-color: transparent;
     transition: height 0.3s ease-in-out;
 
+    &.duplicate-warning::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 2px var(--mui-palette-error-main);
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .quarter-duplicate-message {
+        margin-left: 10px;
+        color: var(--mui-palette-error-main);
+    }
+
     .quarter-header {
         background-color: var(--mui-palette-background-paper);
         position: relative;
@@ -91,7 +105,6 @@ div.quarter {
             font-weight: bold;
             font-size: 18px;
             margin: 0;
-            margin-right: auto;
         }
 
         button {
@@ -107,6 +120,7 @@ div.quarter {
     }
 
     .quarter-units {
+        margin-left: auto;
         color: #808080;
         font-size: 16px;
     }
