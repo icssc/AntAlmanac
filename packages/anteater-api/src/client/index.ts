@@ -34,7 +34,7 @@ export interface AAPIClientOptions {
 
 export function createClient({ apiKey }: AAPIClientOptions) {
     const baseUrl = process.env.ANTEATER_API_URL || DEFAULT_BASE_URL;
-    const http = createFetchClient<paths>({ baseUrl: baseUrl });
+    const http = createFetchClient<paths>({ baseUrl });
 
     const auth: Middleware = {
         onRequest({ request }) {
