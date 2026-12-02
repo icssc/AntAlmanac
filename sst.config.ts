@@ -96,12 +96,12 @@ export default $config({
             cachePolicy: ANTALMANAC_WEBSITE_SERVER_CACHE_POLICY,
             environment: {
                 // Shared
-                ANTEATER_API_URL: process.env.ANTEATER_API_URL,
                 ANTEATER_API_KEY: process.env.ANTEATER_API_KEY,
                 OIDC_ISSUER_URL: process.env.OIDC_ISSUER_URL,
                 NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
                 NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
                 // Scheduler
+                ANTEATER_API_URL: process.env.ANTEATER_API_URL,
                 DB_URL: dbUrl,
                 MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN,
                 NEXT_PUBLIC_TILES_ENDPOINT: process.env.NEXT_PUBLIC_TILES_ENDPOINT,

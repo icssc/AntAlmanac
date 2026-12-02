@@ -1,6 +1,7 @@
 {
     "extends": ["@total-typescript/tsconfig/bundler/no-dom", "../../tsconfig.base.json"],
     "compilerOptions": {
+        "types": ["node"],
         "experimentalDecorators": true,
         "baseUrl": ".",
         "paths": {
