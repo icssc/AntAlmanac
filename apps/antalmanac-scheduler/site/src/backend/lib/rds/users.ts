@@ -58,12 +58,11 @@ export async function getUserFriendDataByUid(
 ): Promise<{
     id: string;
     name: string | null;
-    email: string | null;
     avatar: string | null;
     userData: ScheduleSaveState;
 } | null> {
     const user = await db
-        .select({ id: users.id, name: users.name, email: users.email, avatar: users.avatar })
+        .select({ id: users.id, name: users.name, avatar: users.avatar })
         .from(users)
         .where(eq(users.id, userId))
         .then((res) => res[0] ?? null);

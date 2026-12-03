@@ -42,7 +42,7 @@ const FULL_USER_ROW = {
 };
 
 /** Columns that must never be sent to another user. */
-const PRIVATE_FIELDS = ['phone', 'emailVerified', 'currentScheduleId'] as const;
+const PRIVATE_FIELDS = ['phone', 'emailVerified', 'email', 'currentScheduleId'] as const;
 
 /**
  * Builds a minimal thenable that mimics the drizzle query builder. Every chain
@@ -93,7 +93,7 @@ describe('getUserFriendDataByUid', () => {
     test('still returns the fields the frontend needs', async () => {
         const result = await getUserFriendDataByUid(fakeDb([FULL_USER_ROW]) as never, 'user-123');
 
-        expect(result).toMatchObject({ name: 'Alex Chen', email: 'alex@uci.edu' });
+        expect(result).toMatchObject({ name: 'Alex Chen' });
         expect(result?.userData.schedules).toHaveLength(1);
     });
 
