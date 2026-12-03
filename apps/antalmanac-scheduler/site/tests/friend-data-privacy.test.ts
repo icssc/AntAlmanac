@@ -5,10 +5,14 @@
  * The bug:
  *   `getUserFriendDataByUid` and `getGuestScheduleByUsername` both spread the
  *   entire `users` row into their response (`...user` / `...row.users`). That
- *   row includes `phone`, `emailVerified`, `imported`, and `currentScheduleId`
- *   — none of which the frontend uses, and all of which are sent to the other
- *   user over the wire. `getGuest` is additionally a public (unauthenticated)
- *   procedure, so this data is exposed to anyone.
+ *   row includes `phone`, `emailVerified`, and `currentScheduleId` — none of
+ *   which the frontend uses, and all of which are sent to the other user over
+ *   the wire. `getGuest` is additionally a public (unauthenticated) procedure,
+ *   so this data is exposed to anyone.
+ *
+ *   `imported` is intentionally still returned by `getGuestScheduleByUsername`:
+ *   the frontend reads it (`Signin.tsx`, `AppStoreActions.ts`) to detect guest
+ *   schedules that were already imported into an account.
  *
  * These tests assert that private columns never appear in the returned object.
  * They fail against the unfixed code and pass once each function selects only
