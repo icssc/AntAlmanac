@@ -5,14 +5,18 @@
  * The bug:
  *   `getUserFriendDataByUid` and `getGuestScheduleByUsername` both spread the
  *   entire `users` row into their response (`...user` / `...row.users`). That
- *   row includes `phone`, `emailVerified`, and `currentScheduleId` — none of
- *   which the frontend uses, and all of which are sent to the other user over
- *   the wire. `getGuest` is additionally a public (unauthenticated) procedure,
- *   so this data is exposed to anyone.
+ *   *   row includes `phone`, `email`, `emailVerified`, `currentScheduleId`,
+ *   `createdAt`, and `lastUpdated` — none of which the frontend uses, and all
+ *   of which are sent to the other user over the wire. (`lastUpdated` is
+ *   bumped on every save, so it reveals when the user was last active.)
+ *   `getGuest` is additionally a public (unauthenticated) procedure, so this
+ *   data is exposed to anyone.
  *
  *   `imported` is intentionally still returned by `getGuestScheduleByUsername`:
  *   the frontend reads it (`Signin.tsx`, `AppStoreActions.ts`) to detect guest
  *   schedules that were already imported into an account.
+ *
+ *   `email` was removed and added to private fields
  *
  * These tests assert that private columns never appear in the returned object.
  * They fail against the unfixed code and pass once each function selects only
@@ -33,6 +37,7 @@ import { getGuestScheduleByUsername, getUserFriendDataByUid } from '$backend/lib
 
 /**
  * A full `users` row as stored in the DB, including the sensitive columns.
+ * Now includes createdAt and lastUpdated.
  */
 const FULL_USER_ROW = {
     id: 'user-123',
@@ -43,11 +48,12 @@ const FULL_USER_ROW = {
     emailVerified: true,
     imported: false,
     currentScheduleId: 'sched-1',
+    createdAt: new Date('2025-09-14T10:00:00Z'),
+    lastUpdated: new Date('2026-11-30T21:31:15Z'),
 };
 
 /** Columns that must never be sent to another user. */
-const PRIVATE_FIELDS = ['phone', 'emailVerified', 'email', 'currentScheduleId'] as const;
-
+const PRIVATE_FIELDS = ['phone', 'emailVerified', 'email', 'currentScheduleId', 'createdAt', 'lastUpdated'] as const;
 /**
  * Builds a minimal thenable that mimics the drizzle query builder. Every chain
  * method returns the builder, and awaiting it resolves to `rows`.
