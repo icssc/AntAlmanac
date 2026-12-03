@@ -53,9 +53,10 @@ const PRIVATE_FIELDS = ['phone', 'emailVerified', 'currentScheduleId'] as const;
  * keys — the same column-narrowing real drizzle performs. This is what lets the
  * test tell a `.select()` (leaks every column) apart from a
  * `.select({ id, name, ... })` (safe). `.select()` with no projection returns
- * rows unchanged.
+ * `joinedRows` if given (drizzle nests an unprojected join's columns per table,
+ * e.g. `{ accounts, users }`), otherwise `rows` unchanged.
  */
-function fakeDb(rows: Record<string, unknown>[]) {
+function fakeDb(rows: Record<string, unknown>[], joinedRows?: Record<string, unknown>[]) {
     let projectionKeys: string[] | null = null;
     const builder: Record<string, unknown> = {};
     builder.select = (projection?: Record<string, unknown>) => {
@@ -69,7 +70,7 @@ function fakeDb(rows: Record<string, unknown>[]) {
     builder.then = (resolve: (value: unknown[]) => unknown) => {
         const projected = projectionKeys
             ? rows.map((row) => Object.fromEntries(projectionKeys!.map((k) => [k, row[k]])))
-            : rows;
+            : (joinedRows ?? rows);
         return Promise.resolve(projected).then(resolve);
     };
     return builder;
@@ -106,8 +107,13 @@ describe('getUserFriendDataByUid', () => {
 
 describe('getGuestScheduleByUsername', () => {
     test('does not leak private user columns via the public endpoint', async () => {
-        // A projected select over the account/user join returns a flat row.
-        const result = await getGuestScheduleByUsername(fakeDb([FULL_USER_ROW]) as never, 'alex');
+        // A projected select over the account/user join returns a flat row; an
+        // unprojected one returns rows nested by table.
+        const joinedRow = {
+            accounts: { userId: 'user-123', accountType: 'GUEST', providerAccountId: 'alex' },
+            users: FULL_USER_ROW,
+        };
+        const result = await getGuestScheduleByUsername(fakeDb([FULL_USER_ROW], [joinedRow]) as never, 'alex');
 
         expect(result).not.toBeNull();
         for (const field of PRIVATE_FIELDS) {
