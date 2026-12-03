@@ -42,7 +42,7 @@ jobs:
 
             - name: Get latest term
               id: latest
-              run: pnpm --filter antalmanac get-latest-term
+              run: pnpm --filter @antalmanac-scheduler get-latest-term
 
             - name: Restore last deployed state
               uses: actions/cache/restore@v5
