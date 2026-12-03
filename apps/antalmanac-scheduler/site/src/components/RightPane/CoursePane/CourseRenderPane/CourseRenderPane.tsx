@@ -152,7 +152,7 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
         formData.courseIds.length === 0 &&
         !isError &&
         searchResponse != null &&
-        flattenCourses(searchResponse).length === 0; 
+        flattenCourses(searchResponse).length === 0;
 
     useEffect(() => {
         const changeColors = () => {
@@ -189,7 +189,7 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
             ))}
 
             {showMultiGeBanner && <MultiGeBanner ge={formData.ge} />}
-            
+
             {isFetching ? (
                 <LoadingMessage />
             ) : isError || !hasRenderableCourseResults ? (
