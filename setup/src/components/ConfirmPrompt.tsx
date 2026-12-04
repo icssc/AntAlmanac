@@ -22,7 +22,7 @@ export function ConfirmPrompt({ onConfirm, onCancel }: ConfirmPromptProps) {
 
     return (
         <Box flexDirection="column" gap={1}>
-            <Text dimColor>Steps that are already done are only verified, so it is safe to run this again.</Text>
+            <Text dimColor>Every step is safe to repeat, so you can run this again at any time.</Text>
             <Select options={OPTIONS} onChange={handleChange} />
         </Box>
     );

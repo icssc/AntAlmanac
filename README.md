@@ -154,7 +154,7 @@ If you ever need help, feel free to get in touch on the [ICSSC Projects Discord 
     ```
 
     The setup installs dependencies, creates `apps/antalmanac/.env`, starts the local PostgreSQL database, runs the migrations, asks for your Anteater API key, and fetches the course data.
-    It only verifies steps that are already done, so it is safe to run again.
+    Every step is safe to repeat, so you can run it again at any time to bring your environment up to date.
 
 3. Start the development server.
 
