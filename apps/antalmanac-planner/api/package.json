@@ -21,6 +21,7 @@
         "@peterportal/types": "workspace:*",
         "@types/dotenv-flow": "^3.3.3",
         "@types/pg": "^8.11.10",
+        "dotenv": "^16.4.5",
         "drizzle-kit": "^0.30.6",
         "typescript": "^5.9.3"
     }
