@@ -6,7 +6,6 @@ import type { SetupStep } from '$src/types';
 import { AAPIError, createClient } from '@packages/anteater-api/client';
 
 const APP_ENV = 'apps/antalmanac/.env';
-const DB_ENV = 'apps/antalmanac-scheduler/db/.env';
 const PLACEHOLDER = 'replace-me';
 
 const COURSE_DATA_FILES = [
@@ -48,26 +47,21 @@ async function installDependencies() {
     return 'Dependencies are installed.';
 }
 
-async function createEnvFiles() {
-    for (const path of [APP_ENV, DB_ENV]) {
-        if (!existsSync(path)) {
-            const example = readFileSync(`${path}.example`, 'utf8');
-            const env = example.replaceAll(
-                `_SECRET=${PLACEHOLDER}`,
-                () => `_SECRET=${randomBytes(32).toString('hex')}`
-            );
-            writeFileSync(path, env);
-        }
-
-        const env = readEnv(path);
-        const missingKeys = Object.keys(readEnv(`${path}.example`)).filter((key) => !env[key]);
-
-        if (missingKeys.length > 0) {
-            throw new SetupError(`${path} is missing ${missingKeys.join(', ')}.`, `Copy them from ${path}.example.`);
-        }
+async function createEnvFile() {
+    if (!existsSync(APP_ENV)) {
+        const example = readFileSync(`${APP_ENV}.example`, 'utf8');
+        const env = example.replaceAll(`_SECRET=${PLACEHOLDER}`, () => `_SECRET=${randomBytes(32).toString('hex')}`);
+        writeFileSync(APP_ENV, env);
     }
 
-    return 'Environment files are ready.';
+    const env = readEnv(APP_ENV);
+    const missingKeys = Object.keys(readEnv(`${APP_ENV}.example`)).filter((key) => !env[key]);
+
+    if (missingKeys.length > 0) {
+        throw new SetupError(`${APP_ENV} is missing ${missingKeys.join(', ')}.`, `Copy them from ${APP_ENV}.example.`);
+    }
+
+    return 'Environment file is ready.';
 }
 
 async function checkDocker() {
@@ -148,7 +142,7 @@ async function downloadCourseData() {
 export const STEPS: SetupStep[] = [
     { label: 'Node.js', run: checkNode },
     { label: 'Dependencies', run: installDependencies },
-    { label: 'Environment files', run: createEnvFiles },
+    { label: 'Environment file', run: createEnvFile },
     { label: 'Docker', run: checkDocker, skippable: true },
     { label: 'Database', run: startDatabase, needsPreviousStep: true },
     { label: 'Migrations', run: migrateDatabases, needsPreviousStep: true },

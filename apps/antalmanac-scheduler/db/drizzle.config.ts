@@ -5,9 +5,7 @@ import { config } from 'dotenv';
 import { defineConfig } from 'drizzle-kit';
 import { createJiti } from 'jiti';
 
-const here = dirname(fileURLToPath(import.meta.url));
-config({ path: resolve(here, '.env') });
-config({ path: resolve(here, '../../antalmanac/.env') });
+config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../antalmanac/.env') });
 
 // Deferred import after dotenv; drizzle-kit bundles config as CJS, so `await import()` is unavailable.
 const { env } = createJiti(import.meta.url)('./src/env.ts');
