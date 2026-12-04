@@ -175,6 +175,9 @@ importers:
       '@types/pg':
         specifier: ^8.11.10
         version: 8.15.6
+      dotenv:
+        specifier: ^16.4.5
+        version: 16.4.5
       drizzle-kit:
         specifier: ^0.30.6
         version: 0.30.6

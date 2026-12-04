@@ -1,18 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
 
+import { config } from 'dotenv';
 import { defineConfig } from 'drizzle-kit';
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-for (const path of [resolve(here, '.env'), resolve(here, '../../antalmanac/.env')]) {
-    if (!existsSync(path)) continue;
-    for (const [key, value] of Object.entries(parseEnv(readFileSync(path, 'utf8')))) {
-        if (process.env[key] === undefined) process.env[key] = value;
-    }
-}
+config({ path: [resolve(here, '.env'), resolve(here, '../../antalmanac/.env')] });
 
 export default defineConfig({
     out: './drizzle',
