@@ -1,13 +1,10 @@
-import { BannerAlert } from './BannerAlert';
+import { BannerAlert } from '$components/RightPane/CoursePane/CourseRenderPane/BannerAlert';
 
-interface MultiGeBannerProps {
+interface MultiGeNoResultsBannerProps {
     ge: string[];
 }
 
-export function MultiGeBanner({ ge }: MultiGeBannerProps) {
-    if (ge.length < 2) {
-        return null;
-    }
+export function MultiGeNoResultsBanner({ ge }: MultiGeNoResultsBannerProps) {
 
     return (
         <BannerAlert>
