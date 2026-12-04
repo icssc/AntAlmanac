@@ -9,6 +9,7 @@ import {
     isCourseEntry,
 } from '$components/RightPane/CoursePane/CourseRenderPane/CourseList/helpers';
 import { LoadingMessage } from '$components/RightPane/CoursePane/CourseRenderPane/LoadingMessage';
+import { MultiGeNoResultsBanner } from '$components/RightPane/CoursePane/CourseRenderPane/MultiGeNoResultsBanner';
 import { NoResults } from '$components/RightPane/CoursePane/CourseRenderPane/NoResults';
 import { RecruitmentBanner } from '$components/RightPane/CoursePane/CourseRenderPane/RecruitmentBanner';
 import { useCourseSearchForm, useCourseSearchMode } from '$components/RightPane/CoursePane/SearchParams/hooks';
@@ -145,6 +146,13 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
 
     const hasRenderableCourseResults = courseData.some(isCourseEntry);
 
+    const showMultiGeNoResultsBanner =
+        formData.ge.length > 1 &&
+        formData.courseIds.length === 0 &&
+        !isError &&
+        searchResponse != null &&
+        flattenCourses(searchResponse).length === 0;
+
     useEffect(() => {
         const changeColors = () => {
             setCourseColors(getCourseColors());
@@ -178,10 +186,14 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
                     {id} is not offered in {formData.term.longName}.
                 </WarningAlert>
             ))}
+
             {isFetching ? (
                 <LoadingMessage />
             ) : isError || !hasRenderableCourseResults ? (
-                <NoResults formData={formData} />
+                <>
+                    {showMultiGeNoResultsBanner && <MultiGeNoResultsBanner ge={formData.ge} />}
+                    <NoResults formData={formData} />
+                </>
             ) : (
                 <>
                     <RecruitmentBanner deptValue={formData.deptValue} />
