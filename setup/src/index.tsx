@@ -21,27 +21,18 @@ const instance = render(
     { interactive: isInteractive, alternateScreen: isInteractive }
 );
 
-/**
- * The alternate screen is discarded on exit, so the final result is printed to the normal screen instead.
- */
-function printReport() {
-    instance.unmount();
-
-    if (isInteractive && report) {
-        const output = renderToString(<ThemeProvider theme={theme}>{report}</ThemeProvider>, {
-            columns: process.stdout.columns,
-        });
-        process.stdout.write(`${output}\n`);
-    }
-}
-
 process.once('SIGINT', () => {
-    printReport();
-    process.exit(130);
+    process.exitCode = 130;
+    instance.unmount();
 });
 
 await instance.waitUntilExit().catch(() => {
     process.exitCode = 1;
 });
 
-printReport();
+if (isInteractive && report) {
+    const output = renderToString(<ThemeProvider theme={theme}>{report}</ThemeProvider>, {
+        columns: process.stdout.columns,
+    });
+    process.stdout.write(`${output}\n`);
+}
