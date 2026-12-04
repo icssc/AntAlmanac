@@ -1,5 +1,4 @@
 [settings]
-# Node comes from .nvmrc and pnpm from packageManager in package.json.
 idiomatic_version_file_enable_tools = ["node", "pnpm"]
 
 [tasks.setup]
