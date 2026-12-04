@@ -7,8 +7,7 @@ import { useEffect, useState } from 'react';
 const MAX_LINES = 100;
 
 /**
- * Shows the command the current step is running and the last lines it printed.
- * The box shrinks to the space left on screen and keeps the newest lines visible.
+ * Shows the command the current step is running and the last few lines it printed.
  */
 export function CommandOutput() {
     const [command, setCommand] = useState<string>();

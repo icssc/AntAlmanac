@@ -13,7 +13,6 @@ process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
 const isInteractive = process.stdout.isTTY === true;
 let report: ReactNode;
 
-// The alternate screen keeps the setup at the terminal's size, so it never scrolls the terminal while it redraws.
 const instance = render(
     <ThemeProvider theme={theme}>
         <App steps={STEPS} onReport={(node) => (report = node)} />

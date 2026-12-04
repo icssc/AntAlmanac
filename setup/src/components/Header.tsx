@@ -22,7 +22,6 @@ const LOGO_MIN_ROWS = 32;
 
 /**
  * The logo is drawn in the terminal's default text color so it stays readable on both light and dark themes.
- * It is hidden in small terminals so the steps and command output still fit on screen.
  */
 export function Header() {
     const { columns, rows } = useWindowSize();

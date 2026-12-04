@@ -15,7 +15,6 @@ type Confirmation = 'pending' | 'confirmed' | 'cancelled';
 
 interface AppProps {
     steps: SetupStep[];
-    /** Receives what to print to the normal screen once the setup exits. */
     onReport: (report: ReactNode) => void;
 }
 
@@ -102,9 +101,6 @@ export function App({ steps, onReport }: AppProps) {
         return error ? 'failed' : 'running';
     }
 
-    /**
-     * The report marks a step that was still running as stopped, since it is printed after setup exits.
-     */
     function renderSteps(isReport = false) {
         return (
             <Box flexDirection="column">
@@ -153,7 +149,6 @@ export function App({ steps, onReport }: AppProps) {
 
     const hint = getHint();
 
-    // Filling exactly one row less than the terminal lets Ink redraw in place instead of clearing the screen.
     return (
         <Box
             flexDirection="column"
