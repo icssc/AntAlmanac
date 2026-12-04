@@ -126,7 +126,7 @@ function saveApiKey(key: string) {
     const env = readFileSync(APP_ENV, 'utf8');
     writeFileSync(
         APP_ENV,
-        env.replace(/^ANTEATER_API_KEY=.*$/m, () => `ANTEATER_API_KEY=${key}`)
+        env.replace(/^[ \t]*ANTEATER_API_KEY[ \t]*=.*$/m, () => `ANTEATER_API_KEY=${key}`)
     );
 }
 
