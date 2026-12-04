@@ -207,7 +207,7 @@ AntAlmanac is deployed to AWS using [SST (Serverless Stack)](https://sst.dev). T
 ### Environment Variables
 
 The variables below configure a full production/staging **deployment** and are set in your AWS environment or CI/CD pipeline.
-**For local development you only need the variables in `apps/antalmanac/.env.example` and `apps/antalmanac-scheduler/db/.env.example`;**
+**For local development you only need the variables in `apps/antalmanac/.env.example`;**
 anything tagged _(optional locally)_ - maps, analytics, and the Planner integration - can be left unset when running locally.
 
 - Shared
