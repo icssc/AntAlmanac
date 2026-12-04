@@ -17,6 +17,7 @@ import actionTypesStore, {
     type ReorderScheduleAction,
     type UndoRedoAction,
 } from '$actions/ActionTypesStore';
+import type { ScheduleViewSource } from '$lib/schedule/ScheduleViewSource';
 import { courseColorKey } from '$lib/sectionThemes';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
@@ -31,7 +32,20 @@ import type {
     ScheduleSaveState,
 } from '@packages/antalmanac-types';
 
-class AppStore extends EventEmitter {
+const SCHEDULE_VIEW_EVENTS = [
+    'addedCoursesChange',
+    'customEventsChange',
+    'colorChange',
+    'currentScheduleIndexChange',
+    'scheduleNamesChange',
+    'scheduleNotesChange',
+] as const;
+
+class AppStore extends EventEmitter implements ScheduleViewSource {
+    readonly scope = 'home' as const;
+    readonly readonly = false;
+    readonly appliesCourseVisibility = true;
+
     schedule: Schedules;
 
     colorPickers: Record<string, EventEmitter>;
@@ -133,6 +147,21 @@ class AppStore extends EventEmitter {
 
     getCurrentScheduleNote() {
         return this.schedule.getCurrentScheduleNote();
+    }
+
+    getCurrentCustomEvents() {
+        return this.schedule.getCurrentCustomEvents();
+    }
+
+    subscribe(onChange: () => void) {
+        for (const event of SCHEDULE_VIEW_EVENTS) {
+            this.on(event, onChange);
+        }
+        return () => {
+            for (const event of SCHEDULE_VIEW_EVENTS) {
+                this.off(event, onChange);
+            }
+        };
     }
 
     hasUnsavedChanges() {
