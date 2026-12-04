@@ -4,10 +4,11 @@ import { commandEvents } from '$src/helpers';
 import { Box, Text } from 'ink';
 import { useEffect, useState } from 'react';
 
-const MAX_LINES = 6;
+const MAX_LINES = 100;
 
 /**
- * Shows the command the current step is running and the last few lines it printed.
+ * Shows the command the current step is running and the last lines it printed.
+ * The box shrinks to the space left on screen and keeps the newest lines visible.
  */
 export function CommandOutput() {
     const [command, setCommand] = useState<string>();
@@ -41,14 +42,22 @@ export function CommandOutput() {
     }
 
     return (
-        <Box flexDirection="column" borderStyle="round" borderDimColor paddingX={1}>
-            <Text color="cyan">$ {command}</Text>
-
-            {lines.map((line, index) => (
-                <Text key={index} dimColor wrap="truncate">
-                    {line}
+        <Box flexDirection="column" minHeight={3} overflow="hidden" borderStyle="round" borderDimColor paddingX={1}>
+            <Box flexShrink={0}>
+                <Text color="cyan" wrap="truncate">
+                    $ {command}
                 </Text>
-            ))}
+            </Box>
+
+            <Box flexDirection="column" justifyContent="flex-end" overflow="hidden">
+                {lines.map((line, index) => (
+                    <Box key={index} flexShrink={0}>
+                        <Text dimColor wrap="truncate">
+                            {line}
+                        </Text>
+                    </Box>
+                ))}
+            </Box>
         </Box>
     );
 }
