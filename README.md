@@ -240,13 +240,13 @@ If you need access to development credentials, please contact a project lead in 
 
 We consolidate our data directly from official UCI sources such as: UCI Catalogue, UCI Public Records Office, and UCI WebReg (courtesy of [Anteater API](https://github.com/icssc/anteater-api)).
 
-# Disclaimer
+## Disclaimer
 
 Although we consolidate our data directly from official UCI sources, this application is by no means an official UCI tool.
 We strive to keep our data as accurate as possible with the limited support we receive from UCI.
 Please take this into consideration while using the website.
 
-# Terms & Conditions
+## Terms & Conditions
 
 There are no hard policies at the moment for utilizing this tool.
 However, please refrain from abusing the website by methods such as: sending excessive amount of requests in a small period of time or purposely looking to exploit the system.
