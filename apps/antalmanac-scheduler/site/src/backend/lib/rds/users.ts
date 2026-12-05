@@ -6,8 +6,11 @@ import { and, eq, sql } from 'drizzle-orm';
 
 /**
  * User fields that are safe to send to a friend.
+ *
+ * `email` is intentionally included: friends already see each other's email via
+ * `getFriends`, and friend requests are sent by email.
  */
-type FriendUser = Pick<User, 'id' | 'name' | 'avatar'>;
+type FriendUser = Pick<User, 'id' | 'name' | 'email' | 'avatar'>;
 
 export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
     return db
@@ -62,7 +65,7 @@ export async function getUserFriendDataByUid(
     userId: string
 ): Promise<(FriendUser & { userData: ScheduleSaveState }) | null> {
     const friendUser = await db
-        .select({ id: users.id, name: users.name, avatar: users.avatar })
+        .select({ id: users.id, name: users.name, email: users.email, avatar: users.avatar })
         .from(users)
         .where(eq(users.id, userId))
         .then((res) => res[0] ?? null);
@@ -81,6 +84,7 @@ export async function getUserFriendDataByUid(
     return {
         id: friendUser.id,
         name: friendUser.name,
+        email: friendUser.email,
         avatar: friendUser.avatar,
         userData: {
             schedules: userSchedules,
