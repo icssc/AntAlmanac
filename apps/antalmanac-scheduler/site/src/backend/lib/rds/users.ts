@@ -20,7 +20,7 @@ export async function getGuestScheduleByUsername(
     db: DatabaseOrTransaction,
     username: string
 ): Promise<{ imported: boolean | null; userData: ScheduleSaveState } | null> {
-    const row = await db
+    const guestUser = await db
         .select({ id: users.id, imported: users.imported, currentScheduleId: users.currentScheduleId })
         .from(accounts)
         .innerJoin(users, eq(accounts.userId, users.id))
@@ -28,20 +28,20 @@ export async function getGuestScheduleByUsername(
         .limit(1)
         .then((res) => res[0] ?? null);
 
-    if (!row) {
+    if (!guestUser) {
         return null;
     }
 
-    const userId = row.id;
+    const userId = guestUser.id;
 
     const userSchedules = await loadSchedules(db, eq(schedules.userId, userId));
 
-    const scheduleIndex = row.currentScheduleId
-        ? userSchedules.findIndex((s) => s.id === row.currentScheduleId)
+    const scheduleIndex = guestUser.currentScheduleId
+        ? userSchedules.findIndex((s) => s.id === guestUser.currentScheduleId)
         : userSchedules.length;
 
     return {
-        imported: row.imported,
+        imported: guestUser.imported,
         userData: {
             schedules: userSchedules,
             scheduleIndex,
