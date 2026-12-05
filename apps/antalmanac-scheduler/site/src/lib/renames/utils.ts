@@ -1,6 +1,19 @@
-import { COURSE_RENAMES, type CourseRename, type CourseRenameKey } from '$lib/renames/renames';
-import type { AggregateGrades } from '@packages/anteater-api/types';
+import {
+    COURSE_RENAMES_BY_CURRENT,
+    COURSE_RENAMES_BY_PREVIOUS,
+    type CourseRename,
+    type CourseRenameKey,
+} from '$lib/renames/renames';
+import type { CourseGradeDistribution } from '@packages/anteater-api/types';
 import { buildCourseId } from '@packages/anteater-api/utils';
+
+export function getCourseRenameByCurrentId(deptCode: string, courseNumber: string): CourseRename | undefined {
+    return COURSE_RENAMES_BY_CURRENT.get(buildCourseId(deptCode, courseNumber));
+}
+
+export function getCourseRenameByPreviousId(deptCode: string, courseNumber: string): CourseRename | undefined {
+    return COURSE_RENAMES_BY_PREVIOUS.get(buildCourseId(deptCode, courseNumber));
+}
 
 function* iterateRenameChain(deptCode: string, courseNumber: string): Generator<CourseRename> {
     let current: CourseRenameKey = {
@@ -9,13 +22,14 @@ function* iterateRenameChain(deptCode: string, courseNumber: string): Generator<
         courseId: buildCourseId(deptCode, courseNumber),
     };
 
-    for (let i = 0; i < COURSE_RENAMES.length; i++) {
-        const entry = COURSE_RENAMES.find((r) => r.current.courseId === current.courseId);
-        if (!entry) {
-            break;
-        }
+    let entry = COURSE_RENAMES_BY_CURRENT.get(current.courseId);
+    const seenCourseIds = new Set<string>();
+
+    while (entry && !seenCourseIds.has(current.courseId)) {
+        seenCourseIds.add(current.courseId);
         yield entry;
         current = entry.previously;
+        entry = COURSE_RENAMES_BY_CURRENT.get(current.courseId);
     }
 }
 
@@ -48,45 +62,42 @@ export function getLatestRenamedCourseIdentifier(deptCode: string, courseNumber:
         courseId: buildCourseId(deptCode, courseNumber),
     };
 
-    for (let i = 0; i < COURSE_RENAMES.length; i++) {
-        const entry = COURSE_RENAMES.find((r) => r.previously.courseId === current.courseId);
-        if (!entry) {
-            break;
-        }
+    let entry = COURSE_RENAMES_BY_PREVIOUS.get(current.courseId);
+    const seenCourseIds = new Set<string>();
+
+    while (entry && !seenCourseIds.has(current.courseId)) {
+        seenCourseIds.add(current.courseId);
         current = entry.current;
+        entry = COURSE_RENAMES_BY_PREVIOUS.get(current.courseId);
     }
 
     return current;
 }
 
+type GradeCountKey = Exclude<keyof CourseGradeDistribution, 'averageGPA' | 'department' | 'courseNumber'>;
+
+export function isGradeDistributionKeyCount(key: string): key is GradeCountKey {
+    return key !== 'averageGPA' && key !== 'department' && key !== 'courseNumber';
+}
+
 export function mergeAggregateGrades(
-    results: [NonNullable<AggregateGrades>, ...NonNullable<AggregateGrades>[]]
-): NonNullable<AggregateGrades> {
+    results: [NonNullable<CourseGradeDistribution>, ...NonNullable<CourseGradeDistribution>[]]
+): NonNullable<CourseGradeDistribution> {
     if (results.length === 1) return results[0];
 
-    type GradeDistribution = NonNullable<NonNullable<AggregateGrades>['gradeDistribution']>;
-    type GradeCountKey = Exclude<keyof GradeDistribution, 'averageGPA'>;
+    const countKeys = Object.keys(results[0]).filter(isGradeDistributionKeyCount);
 
-    const gradeCountValue = (distribution: GradeDistribution, key: GradeCountKey): number => {
-        const value = distribution[key];
-        return typeof value === 'number' ? value : 0;
-    };
-
-    const countKeys = Object.keys(results[0].gradeDistribution).filter(
-        (key): key is GradeCountKey => key !== 'averageGPA'
-    );
-
-    const { averageGPA: _firstAverageGpa, ...mergedCounts } = results[0].gradeDistribution;
+    const { averageGPA: _firstAverageGpa, ...mergedCounts } = results[0];
     for (const key of countKeys) {
-        mergedCounts[key] = results.reduce((sum, r) => sum + gradeCountValue(r.gradeDistribution, key), 0);
+        mergedCounts[key] = results.reduce((sum, r) => sum + r[key], 0);
     }
 
     let weightedGpaSum = 0;
     let weightedGpaCount = 0;
     for (const r of results) {
-        const gpa = r.gradeDistribution.averageGPA;
+        const gpa = r.averageGPA;
         if (gpa == null) continue;
-        const count = countKeys.reduce((sum, key) => sum + gradeCountValue(r.gradeDistribution, key), 0);
+        const count = countKeys.reduce((sum, key) => sum + r[key], 0);
         weightedGpaSum += gpa * count;
         weightedGpaCount += count;
     }
@@ -94,7 +105,7 @@ export function mergeAggregateGrades(
     const averageGPA = weightedGpaCount > 0 ? weightedGpaSum / weightedGpaCount : null;
 
     return {
-        sectionList: results.flatMap((r) => r.sectionList),
-        gradeDistribution: { ...mergedCounts, averageGPA },
+        ...mergedCounts,
+        averageGPA,
     };
 }
