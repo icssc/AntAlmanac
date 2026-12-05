@@ -4,6 +4,14 @@ import type { ScheduleSaveState } from '@packages/antalmanac-types';
 import { type User, accounts, schedules, users } from '@packages/db/src/schema';
 import { and, eq, sql } from 'drizzle-orm';
 
+/**
+ * User fields that are safe to send to a friend.
+ *
+ * `email` is intentionally included: friends already see each other's email via
+ * `getFriends`, and friend requests are sent by email.
+ */
+type FriendUser = Pick<User, 'id' | 'name' | 'email' | 'avatar'>;
+
 export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
     return db
         .select()
@@ -19,29 +27,29 @@ export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
 export async function getGuestScheduleByUsername(
     db: DatabaseOrTransaction,
     username: string
-): Promise<(User & { userData: ScheduleSaveState }) | null> {
-    const row = await db
-        .select()
+): Promise<{ imported: boolean | null; userData: ScheduleSaveState } | null> {
+    const guestUser = await db
+        .select({ id: users.id, imported: users.imported, currentScheduleId: users.currentScheduleId })
         .from(accounts)
         .innerJoin(users, eq(accounts.userId, users.id))
         .where(and(eq(accounts.accountType, 'GUEST'), eq(accounts.providerAccountId, username)))
         .limit(1)
         .then((res) => res[0] ?? null);
 
-    if (!row) {
+    if (!guestUser) {
         return null;
     }
 
-    const userId = row.users.id;
+    const userId = guestUser.id;
 
     const userSchedules = await loadSchedules(db, eq(schedules.userId, userId));
 
-    const scheduleIndex = row.users.currentScheduleId
-        ? userSchedules.findIndex((s) => s.id === row.users.currentScheduleId)
+    const scheduleIndex = guestUser.currentScheduleId
+        ? userSchedules.findIndex((s) => s.id === guestUser.currentScheduleId)
         : userSchedules.length;
 
     return {
-        ...row.users,
+        imported: guestUser.imported,
         userData: {
             schedules: userSchedules,
             scheduleIndex,
@@ -55,14 +63,14 @@ export async function getGuestScheduleByUsername(
 export async function getUserFriendDataByUid(
     db: DatabaseOrTransaction,
     userId: string
-): Promise<(User & { userData: ScheduleSaveState }) | null> {
-    const user = await db
-        .select()
+): Promise<(FriendUser & { userData: ScheduleSaveState }) | null> {
+    const friendUser = await db
+        .select({ id: users.id, name: users.name, email: users.email, avatar: users.avatar })
         .from(users)
         .where(eq(users.id, userId))
         .then((res) => res[0] ?? null);
 
-    if (!user) {
+    if (!friendUser) {
         return null;
     }
 
@@ -74,7 +82,10 @@ export async function getUserFriendDataByUid(
     const userSchedules = await loadSchedules(db, sharedScheduleFilter);
 
     return {
-        ...user,
+        id: friendUser.id,
+        name: friendUser.name,
+        email: friendUser.email,
+        avatar: friendUser.avatar,
         userData: {
             schedules: userSchedules,
             scheduleIndex: 0,
