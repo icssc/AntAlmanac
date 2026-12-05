@@ -1,8 +1,13 @@
 import { loadSchedules } from '$backend/lib/rds/helpers';
 import type { Database, DatabaseOrTransaction } from '$backend/lib/rds/types';
 import type { ScheduleSaveState } from '@packages/antalmanac-types';
-import { accounts, schedules, users } from '@packages/db/src/schema';
+import { type User, accounts, schedules, users } from '@packages/db/src/schema';
 import { and, eq, sql } from 'drizzle-orm';
+
+/**
+ * User fields that are safe to send to a friend.
+ */
+type FriendUser = Pick<User, 'id' | 'name' | 'avatar'>;
 
 export async function getUserByEmail(db: DatabaseOrTransaction, email: string) {
     return db
@@ -55,19 +60,14 @@ export async function getGuestScheduleByUsername(
 export async function getUserFriendDataByUid(
     db: DatabaseOrTransaction,
     userId: string
-): Promise<{
-    id: string;
-    name: string | null;
-    avatar: string | null;
-    userData: ScheduleSaveState;
-} | null> {
-    const user = await db
+): Promise<(FriendUser & { userData: ScheduleSaveState }) | null> {
+    const friendUser = await db
         .select({ id: users.id, name: users.name, avatar: users.avatar })
         .from(users)
         .where(eq(users.id, userId))
         .then((res) => res[0] ?? null);
 
-    if (!user) {
+    if (!friendUser) {
         return null;
     }
 
@@ -79,7 +79,9 @@ export async function getUserFriendDataByUid(
     const userSchedules = await loadSchedules(db, sharedScheduleFilter);
 
     return {
-        ...user,
+        id: friendUser.id,
+        name: friendUser.name,
+        avatar: friendUser.avatar,
         userData: {
             schedules: userSchedules,
             scheduleIndex: 0,
