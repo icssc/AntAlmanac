@@ -146,12 +146,10 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
 
     const hasRenderableCourseResults = courseData.some(isCourseEntry);
 
+    const isMultiGeSearch = formData.ge.length > 1 && formData.courseIds.length === 0;
+
     const showMultiGeNoResultsBanner =
-        formData.ge.length > 1 &&
-        formData.courseIds.length === 0 &&
-        !isError &&
-        searchResponse != null &&
-        flattenCourses(searchResponse).length === 0;
+        isMultiGeSearch && searchResponse != null && !filterTakenCourses && !hasRenderableCourseResults;
 
     useEffect(() => {
         const changeColors = () => {

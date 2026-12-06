@@ -5,7 +5,6 @@ interface MultiGeNoResultsBannerProps {
 }
 
 export function MultiGeNoResultsBanner({ ge }: MultiGeNoResultsBannerProps) {
-
     return (
         <BannerAlert>
             No courses fulfill all of the selected GEs ({ge.join(', ')}). Multi-GE search only shows courses that
