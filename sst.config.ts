@@ -101,6 +101,7 @@ export default $config({
                 NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
                 NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
                 // Scheduler
+                ANTEATER_API_URL: process.env.ANTEATER_API_URL,
                 DB_URL: dbUrl,
                 MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN,
                 NEXT_PUBLIC_TILES_ENDPOINT: process.env.NEXT_PUBLIC_TILES_ENDPOINT,
@@ -139,6 +140,7 @@ export default $config({
                 memory: '512 MB',
                 environment: {
                     DB_URL: dbUrl,
+                    ANTEATER_API_URL: process.env.ANTEATER_API_URL,
                     ANTEATER_API_KEY: process.env.ANTEATER_API_KEY,
                     NODE_ENV: $app.stage === 'production' ? 'production' : 'development',
                     STAGE: $app.stage,
