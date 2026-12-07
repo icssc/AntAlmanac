@@ -35,6 +35,7 @@ jobs:
               env:
                   HUSKY: 0
                   NODE_ENV: staging
+                  ANTEATER_API_URL: ${{ secrets.ANTEATER_API_URL }}
                   ANTEATER_API_KEY: ${{ secrets.ANTEATER_API_KEY }}
               run: pnpm --filter=@antalmanac-scheduler fetch-term-data
 

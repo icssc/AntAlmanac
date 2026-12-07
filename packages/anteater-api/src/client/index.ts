@@ -32,7 +32,7 @@ export interface AAPIClientOptions {
     apiKey?: string;
 }
 
-export function createClient({ apiKey }: AAPIClientOptions) {
+export function createClient({ apiKey }: AAPIClientOptions = {}) {
     const baseUrl = process.env.ANTEATER_API_URL || DEFAULT_BASE_URL;
     const http = createFetchClient<paths>({ baseUrl });
 
