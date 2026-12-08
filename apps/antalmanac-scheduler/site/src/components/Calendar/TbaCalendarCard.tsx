@@ -1,6 +1,6 @@
 import { useIsMobile } from '$hooks/useIsMobile';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { BLUE } from '$src/globals';
-import AppStore from '$stores/AppStore';
 import { scheduleSectionKey } from '$stores/scheduleHelpers';
 import { Close, InfoOutlined } from '@mui/icons-material';
 import { Alert, AlertTitle, Box, Fade, IconButton, Typography } from '@mui/material';
@@ -123,16 +123,17 @@ export function TbaCalendarCard() {
     const [collapsed, setCollapsed] = useState(true);
     const visible = tbaSections.length > 0;
     const isMobile = useIsMobile();
+    const scheduleSource = useScheduleViewSource();
 
     useEffect(() => {
         const updateTbaSections = () => {
-            const scheduleIndex = AppStore.getCurrentScheduleIndex();
+            const scheduleIndex = scheduleSource.getCurrentScheduleIndex();
             if (scheduleIndex == null) {
                 setTbaSections([]);
                 return;
             }
 
-            const courses = AppStore.schedule.getCurrentCourses();
+            const courses = scheduleSource.schedule.getCurrentCourses();
             const sectionsWithTBA: TbaSection[] = [];
 
             for (const course of courses) {
@@ -152,16 +153,10 @@ export function TbaCalendarCard() {
             setTbaSections(sectionsWithTBA);
         };
 
-        AppStore.on('addedCoursesChange', updateTbaSections);
-        AppStore.on('currentScheduleIndexChange', updateTbaSections);
-
         updateTbaSections();
 
-        return () => {
-            AppStore.off('addedCoursesChange', updateTbaSections);
-            AppStore.off('currentScheduleIndexChange', updateTbaSections);
-        };
-    }, []);
+        return scheduleSource.subscribe(updateTbaSections);
+    }, [scheduleSource]);
 
     const handleToggleCollapse = () => {
         setCollapsed((prev) => !prev);
