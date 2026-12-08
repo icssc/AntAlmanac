@@ -1,7 +1,7 @@
 import { SectionTableBodyRowCell } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyRowCells';
 import { SectionTableBodyRowColorStrip } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyRowColorStrip';
 import { type AnalyticsCategory } from '$lib/analytics/analytics';
-import AppStore from '$stores/AppStore';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useColumnStore } from '$stores/ColumnStore';
 import { useHoveredStore } from '$stores/HoveredStore';
 import { scheduleSectionKey } from '$stores/scheduleHelpers';
@@ -22,12 +22,14 @@ interface SectionTableBodyRowProps {
 export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
     const { section, course, allowHighlight, scheduleNames, scheduleConflict, analyticsCategory } = props;
 
+    const scheduleSource = useScheduleViewSource();
+    const isReadonly = scheduleSource.readonly;
     const activeColumns = useColumnStore((store) => store.activeColumns);
     const previewMode = usePreviewStore((store) => store.previewMode);
     const setHoveredEvent = useHoveredStore((store) => store.setHoveredEvent);
 
     const [addedCourse, setAddedCourse] = useState(() =>
-        AppStore.getAddedSectionCodes().has(scheduleSectionKey(course.term, section.sectionCode))
+        scheduleSource.schedule.getAddedSectionCodes().has(scheduleSectionKey(course.term, section.sectionCode))
     );
 
     const handleMouseEnter = useCallback(() => {
@@ -46,19 +48,15 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
         const sectionKey = scheduleSectionKey(course.term, section.sectionCode);
 
         const syncAddedCourse = () => {
-            setAddedCourse(AppStore.getAddedSectionCodes().has(sectionKey));
+            setAddedCourse(scheduleSource.schedule.getAddedSectionCodes().has(sectionKey));
         };
 
         syncAddedCourse();
 
-        AppStore.on('addedCoursesChange', syncAddedCourse);
-        AppStore.on('currentScheduleIndexChange', syncAddedCourse);
+        return scheduleSource.subscribe(syncAddedCourse, ['addedCoursesChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource, section.sectionCode, course.term]);
 
-        return () => {
-            AppStore.removeListener('addedCoursesChange', syncAddedCourse);
-            AppStore.removeListener('currentScheduleIndexChange', syncAddedCourse);
-        };
-    }, [section.sectionCode, course.term]);
+    const displayColumns = isReadonly ? activeColumns.filter((column) => column !== 'action') : activeColumns;
 
     return (
         <TableRow
@@ -92,7 +90,7 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
         >
             <SectionTableBodyRowColorStrip section={section} term={course.term} visible={addedCourse} />
 
-            {activeColumns.map((column) => (
+            {displayColumns.map((column) => (
                 <SectionTableBodyRowCell
                     key={column}
                     column={column}

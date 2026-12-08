@@ -10,6 +10,7 @@ import { useDraggingItemState } from '$hooks/useDraggingItemState';
 import { useIsMobile } from '$hooks/useIsMobile';
 import analyticsEnum, { type AnalyticsCategory } from '$lib/analytics/analytics';
 import { getCourseCancellationWarning } from '$lib/courseAlerts';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useActiveTab } from '$lib/tabs/hooks';
 import { CourseGradesStoreProvider } from '$providers/CourseGradesStoreProvider';
 import { SECTION_TABLE_COLUMNS, type SectionTableColumn, useColumnStore } from '$stores/ColumnStore';
@@ -90,6 +91,7 @@ export function SectionTable({
 
     const [openContent, setOpenContent] = useState(!draggingState?.isCollapsed);
 
+    const isReadonly = useScheduleViewSource().readonly;
     const activeColumns = useColumnStore((store) => store.activeColumns);
     const activeTab = useActiveTab();
 
@@ -109,9 +111,9 @@ export function SectionTable({
      */
     const width = 780;
     const tableMinWidth = useMemo(() => {
-        const numActiveColumns = activeColumns.length;
+        const numActiveColumns = activeColumns.filter((column) => !isReadonly || column !== 'action').length;
         return (width * numActiveColumns) / TOTAL_NUM_COLUMNS;
-    }, [activeColumns]);
+    }, [activeColumns, isReadonly]);
 
     const cancellationWarning = useMemo(() => getCourseCancellationWarning(course.sections), [course.sections]);
 
@@ -138,7 +140,11 @@ export function SectionTable({
                                   flexShrink: 0,
                               }}
                           >
-                              <SortableList.DragHandle sx={{ height: '100%' }} iconSx={{ color: 'inherit' }} />
+                              <SortableList.DragHandle
+                                  disabled={isReadonly}
+                                  sx={{ height: '100%' }}
+                                  iconSx={{ color: 'inherit' }}
+                              />
                           </Button>,
                           skeleton
                       )
@@ -224,7 +230,7 @@ export function SectionTable({
                             <TableHead>
                                 <TableRow>
                                     <TableCell sx={{ padding: 0, width: `${colorStripWidth}px` }} />
-                                    <TableCell sx={{ padding: 0, width: `${actionColumnWidth}px` }} />
+                                    {!isReadonly && <TableCell sx={{ padding: 0, width: `${actionColumnWidth}px` }} />}
                                     {(() => {
                                         const visible = tableHeaderColumnEntries.filter(([column]) =>
                                             activeColumns.includes(column as SectionTableColumn)
