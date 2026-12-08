@@ -155,7 +155,7 @@ export function TbaCalendarCard() {
 
         updateTbaSections();
 
-        return scheduleSource.subscribe(updateTbaSections);
+        return scheduleSource.subscribe(updateTbaSections, ['addedCoursesChange', 'currentScheduleIndexChange']);
     }, [scheduleSource]);
 
     const handleToggleCollapse = () => {

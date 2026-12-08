@@ -17,7 +17,11 @@ import actionTypesStore, {
     type ReorderScheduleAction,
     type UndoRedoAction,
 } from '$actions/ActionTypesStore';
-import type { ScheduleViewSource } from '$lib/schedule/ScheduleViewSource';
+import {
+    SCHEDULE_VIEW_EVENTS,
+    type ScheduleViewEvent,
+    type ScheduleViewSource,
+} from '$lib/schedule/ScheduleViewSource';
 import { courseColorKey } from '$lib/sectionThemes';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
@@ -31,15 +35,6 @@ import type {
     RepeatingCustomEvent,
     ScheduleSaveState,
 } from '@packages/antalmanac-types';
-
-const SCHEDULE_VIEW_EVENTS = [
-    'addedCoursesChange',
-    'customEventsChange',
-    'colorChange',
-    'currentScheduleIndexChange',
-    'scheduleNamesChange',
-    'scheduleNotesChange',
-] as const;
 
 class AppStore extends EventEmitter implements ScheduleViewSource {
     readonly scope = 'home' as const;
@@ -153,12 +148,12 @@ class AppStore extends EventEmitter implements ScheduleViewSource {
         return this.schedule.getCurrentCustomEvents();
     }
 
-    subscribe(onChange: () => void) {
-        for (const event of SCHEDULE_VIEW_EVENTS) {
+    subscribe(onChange: () => void, events: readonly ScheduleViewEvent[] = SCHEDULE_VIEW_EVENTS) {
+        for (const event of events) {
             this.on(event, onChange);
         }
         return () => {
-            for (const event of SCHEDULE_VIEW_EVENTS) {
+            for (const event of events) {
                 this.off(event, onChange);
             }
         };

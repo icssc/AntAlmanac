@@ -4,6 +4,17 @@ import type { RepeatingCustomEvent } from '@packages/antalmanac-types';
 
 export type ScheduleViewScope = 'home' | 'friend';
 
+export const SCHEDULE_VIEW_EVENTS = [
+    'addedCoursesChange',
+    'customEventsChange',
+    'colorChange',
+    'currentScheduleIndexChange',
+    'scheduleNamesChange',
+    'scheduleNotesChange',
+] as const;
+
+export type ScheduleViewEvent = (typeof SCHEDULE_VIEW_EVENTS)[number];
+
 /**
  * Abstraction for schedule data + mutations used by schedule UI.
  * Home uses AppStore directly; friend view uses friendScheduleViewSource.
@@ -31,6 +42,10 @@ export interface ScheduleViewSource {
 
     changeCurrentSchedule(index: number): void;
 
-    /** Subscribe to any schedule or index change relevant to this source. */
-    subscribe(onChange: () => void): () => void;
+    /**
+     * Subscribe to changes in this source. Returns an unsubscribe function.
+     *
+     * Pass `events` to avoid unneeded work: e.g. `scheduleNotesChange` fires on every keystroke in the notes box.
+     */
+    subscribe(onChange: () => void, events?: readonly ScheduleViewEvent[]): () => void;
 }

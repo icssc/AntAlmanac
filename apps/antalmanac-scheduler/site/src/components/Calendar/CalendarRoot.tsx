@@ -291,7 +291,14 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
             setCurrentScheduleCustomEvents(scheduleSource.schedule.getCurrentCustomEvents());
         };
 
-        return scheduleSource.subscribe(updateEventsInCalendar);
+        updateEventsInCalendar();
+
+        return scheduleSource.subscribe(updateEventsInCalendar, [
+            'addedCoursesChange',
+            'customEventsChange',
+            'colorChange',
+            'currentScheduleIndexChange',
+        ]);
     }, [scheduleSource]);
 
     return (
