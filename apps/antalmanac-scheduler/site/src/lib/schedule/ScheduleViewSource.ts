@@ -16,8 +16,8 @@ export const SCHEDULE_VIEW_EVENTS = [
 export type ScheduleViewEvent = (typeof SCHEDULE_VIEW_EVENTS)[number];
 
 /**
- * Abstraction for schedule data + mutations used by schedule UI.
- * Home uses AppStore directly; friend view uses friendScheduleViewSource.
+ * The schedule data that schedule UI reads from.
+ * AppStore implements this for the user's own schedules; a read-only friend source is planned.
  */
 export interface ScheduleViewSource {
     readonly scope: ScheduleViewScope;
