@@ -62,6 +62,14 @@ function buildRedirectUriFromRequest(request: Request, native = false) {
     return new URL(path, origin).toString();
 }
 
+function getSameOriginReturnUrl(value: string | null, requestUrl: URL) {
+    if (!value) return undefined;
+    const url = URL.parse(value, requestUrl);
+    if (!url || url.origin !== requestUrl.origin || url.protocol !== requestUrl.protocol) return undefined;
+    if (url.username || url.password) return undefined;
+    return url.href;
+}
+
 async function successLogin(userInfo: OIDCUserInfo, request: Request) {
     const { sub, email, name, picture } = userInfo;
     const provider = providerFromSub(sub);
@@ -130,6 +138,7 @@ async function successLogin(userInfo: OIDCUserInfo, request: Request) {
 }
 
 async function handleGoogleAuth(request: Request) {
+    const requestUrl = new URL(request.url);
     const redirectUri = buildRedirectUriFromRequest(request, isNativeIosApp(request));
     const oidcClient = createOIDCClient(redirectUri);
     const state = generateState();
@@ -141,7 +150,10 @@ async function handleGoogleAuth(request: Request) {
         oauthState: state,
         codeVerifier,
         oauthRedirectUri: redirectUri,
-        returnTo: request.headers.get('referer') ?? '/planner',
+        returnTo:
+            getSameOriginReturnUrl(requestUrl.searchParams.get('next'), requestUrl) ??
+            getSameOriginReturnUrl(request.headers.get('referer'), requestUrl) ??
+            '/planner',
     };
 
     const authUrl = oidcClient.createAuthorizationURLWithPKCE(
@@ -152,12 +164,12 @@ async function handleGoogleAuth(request: Request) {
         ['openid', 'profile', 'email']
     );
 
-    const provider = new URL(request.url).searchParams.get('provider');
+    const provider = requestUrl.searchParams.get('provider');
     if (provider === 'apple' || provider === 'google') {
         authUrl.searchParams.set('provider', provider);
     }
 
-    if (new URL(request.url).searchParams.get('prompt') === 'none') {
+    if (requestUrl.searchParams.get('prompt') === 'none') {
         authUrl.searchParams.set('prompt', 'none');
     }
 
