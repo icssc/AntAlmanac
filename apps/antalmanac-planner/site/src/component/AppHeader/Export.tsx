@@ -168,6 +168,10 @@ interface ExportDialogProps {
     setShowModal: (s: boolean) => void;
 }
 
+const redirectToSignIn = (returnUrl: URL) => {
+    window.location.assign(`/planner/api/users/auth/google?next=${encodeURIComponent(returnUrl.toString())}`);
+};
+
 const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const searchParams = useSearchParams();
     const [selectedRoadmapId, setSelectedRoadmapId] = useState('');
@@ -178,6 +182,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const dialogTitleRef = useRef<HTMLHeadingElement>(null);
     const allPlans = useAppSelector(selectAllPlans);
     const currentPlan = useAppSelector(selectCurrentPlan);
+    const roadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
     const { handler: saveRoadmap } = useSaveRoadmap();
     const isLoggedIn = useIsLoggedIn();
     const dispatch = useAppDispatch();
@@ -244,8 +249,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
             returnUrl.searchParams.set('exportRoadmapId', selectedRoadmapId);
             returnUrl.searchParams.set('exportYearStart', selectedYearStart);
             returnUrl.searchParams.set('exportQuarterName', selectedQuarterName);
-            const returnTo = encodeURIComponent(returnUrl.toString());
-            window.location.assign(`/planner/api/users/auth/google?next=${returnTo}`);
+            redirectToSignIn(returnUrl);
             return;
         }
 
@@ -330,6 +334,17 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
         }
     }, [setShowModal, searchParams, allPlans.length, isLoggedIn]);
 
+    useEffect(() => {
+        if (!isLoggedIn || roadmapLoading || searchParams.get('shareRoadmap') !== '1') return;
+
+        const returnUrl = new URL(window.location.href);
+        if (!returnUrl.searchParams.has('shareRoadmap')) return;
+        returnUrl.searchParams.delete('shareRoadmap');
+        window.history.replaceState(null, '', returnUrl);
+        setView('options');
+        setShowModal(true);
+    }, [isLoggedIn, roadmapLoading, searchParams, setShowModal]);
+
     // Auto-trigger export after restoring from URL params
     useEffect(() => {
         if (autoExport && !saving && selectedRoadmapId && selectedYearStart && selectedQuarterName) {
@@ -382,9 +397,9 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
 
     const handleShareURL = async () => {
         if (!isLoggedIn) {
-            dispatch(setToastMsg('Sign in to share your roadmap'));
-            dispatch(setToastSeverity('info'));
-            dispatch(setShowToast(true));
+            const returnUrl = new URL(window.location.href);
+            returnUrl.searchParams.set('shareRoadmap', '1');
+            redirectToSignIn(returnUrl);
             return;
         }
 
