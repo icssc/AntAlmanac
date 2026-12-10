@@ -1,3 +1,4 @@
+import schedulerTerms from '@antalmanac-scheduler/src/generated/termData.json';
 import { EventNote, Link, Print, WarningAmber } from '@mui/icons-material';
 import {
     Box,
@@ -63,54 +64,6 @@ const getQuarterOrder = (quarter: QuarterName): number => {
         Summer2: 2.7,
     };
     return order[quarter] ?? 0;
-};
-
-// Determine if a quarter's schedule has been released
-const isScheduleReleased = (
-    targetQuarter: QuarterName,
-    targetYear: number,
-    currentWeek: { week: number; quarter: QuarterName; year: number } | null,
-    now: Date = new Date()
-): boolean => {
-    // Summer schedules are released on March 1 of the target year's calendar year
-    if (targetQuarter.includes('Summer')) {
-        const summerReleaseDate = new Date(targetYear, 2, 1);
-        return now >= summerReleaseDate;
-    }
-
-    // Regular quarters: released Saturday of week 5 of the previous quarter
-    if (!currentWeek) return false;
-
-    // Get previous quarter
-    const prevQuarterOrder = getQuarterOrder(targetQuarter) - 1;
-    let prevAcademicYear = targetYear;
-    let prevQuarterName: QuarterName = 'Fall';
-
-    if (prevQuarterOrder < 0) {
-        prevAcademicYear -= 1;
-        prevQuarterName = 'Spring'; // Previous quarter before Fall is Spring of previous year
-    } else {
-        const quarters: QuarterName[] = ['Fall', 'Winter', 'Spring', 'Summer1', 'Summer10wk', 'Summer2'];
-        prevQuarterName = quarters.find((q) => getQuarterOrder(q) === prevQuarterOrder) ?? 'Fall';
-    }
-
-    const currentAcademicYear = currentWeek.quarter === 'Fall' ? currentWeek.year : currentWeek.year - 1;
-
-    // Check if current time is at or past week 5 of the previous quarter
-    if (currentAcademicYear > prevAcademicYear) {
-        return true;
-    }
-    if (
-        currentAcademicYear === prevAcademicYear &&
-        getQuarterOrder(currentWeek.quarter) > getQuarterOrder(prevQuarterName)
-    ) {
-        return true;
-    }
-    if (currentAcademicYear === prevAcademicYear && currentWeek.quarter === prevQuarterName && currentWeek.week > 5) {
-        return true;
-    }
-
-    return false;
 };
 
 // Get next quarter chronologically that has courses
@@ -186,14 +139,16 @@ const quarterYearOffsets: Record<QuarterName, number> = {
 const getExportTermYear = (roadmapYearStart: number, quarterName: QuarterName) =>
     roadmapYearStart + (quarterYearOffsets[quarterName] ?? 0);
 
-const getScheduleReleaseComparisonYear = (roadmapYearStart: number, quarterName: QuarterName) =>
-    quarterName.includes('Summer') ? getExportTermYear(roadmapYearStart, quarterName) : roadmapYearStart;
+const getExportTermName = (roadmapYearStart: number, quarterName: QuarterName) =>
+    `${getExportTermYear(roadmapYearStart, quarterName)} ${quarterName}`;
 
 const getScheduleWarningText = (quarterName: QuarterName, roadmapYearStart: number) => {
-    const exportYear = getExportTermYear(roadmapYearStart, quarterName);
-    const quarterLabel = quarterDisplayNames[quarterName] ?? quarterName;
+    const term = schedulerTerms.find((term) => term.shortName === getExportTermName(roadmapYearStart, quarterName));
+    // Scheduler treats the release date as midnight in the user's local time zone.
+    if (term && new Date(`${term.socAvailable}T00:00:00`) <= new Date()) return '';
 
-    return `The Schedule of Classes for ${quarterLabel} ${exportYear} may be unavailable.`;
+    const quarterLabel = quarterDisplayNames[quarterName] ?? quarterName;
+    return `The Schedule of Classes for ${quarterLabel} ${getExportTermYear(roadmapYearStart, quarterName)} may be unavailable.`;
 };
 
 const YearDisplayWithRange = ({ year }: { year: { name: string; startYear: number } }) => (
@@ -220,7 +175,6 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const [autoExport, setAutoExport] = useState(false);
     const [view, setView] = useState<'options' | 'scheduler'>('options');
     const dialogTitleRef = useRef<HTMLHeadingElement>(null);
-    const [scheduleWarning, setScheduleWarning] = useState('');
     const allPlans = useAppSelector(selectAllPlans);
     const currentPlan = useAppSelector(selectCurrentPlan);
     const { handler: saveRoadmap } = useSaveRoadmap();
@@ -238,6 +192,9 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const roadmapYears = selectedRoadmap?.content.yearPlans ?? [];
     const selectedYear = roadmapYears.find((year) => String(year.startYear) === selectedYearStart);
     const yearQuarters = selectedYear?.quarters ?? [];
+    const selectedQuarter = yearQuarters.find((quarter) => quarter.name === selectedQuarterName);
+    const scheduleWarning =
+        selectedYear && selectedQuarter ? getScheduleWarningText(selectedQuarter.name, selectedYear.startYear) : '';
 
     const handleClose = () => {
         setShowModal(false);
@@ -245,7 +202,6 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
         setSelectedRoadmapId('');
         setSelectedYearStart('');
         setSelectedQuarterName('');
-        setScheduleWarning('');
     };
 
     const handleRoadmapChange = (event: SelectChangeEvent<string>) => {
@@ -258,20 +214,6 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
             : { yearStart: '', quarterName: '' };
         setSelectedYearStart(nextSelection.yearStart);
         setSelectedQuarterName(nextSelection.quarterName);
-        setScheduleWarning('');
-
-        // Check if schedule is released for the selected quarter
-        if (nextSelection.quarterName && nextSelection.yearStart) {
-            const exportYearStart = parseInt(nextSelection.yearStart, 10);
-            const releaseYear = getScheduleReleaseComparisonYear(
-                exportYearStart,
-                nextSelection.quarterName as QuarterName
-            );
-            const released = isScheduleReleased(nextSelection.quarterName as QuarterName, releaseYear, currentWeek);
-            if (!released) {
-                setScheduleWarning(getScheduleWarningText(nextSelection.quarterName as QuarterName, exportYearStart));
-            }
-        }
     };
 
     const handleYearChange = (event: SelectChangeEvent<string>) => {
@@ -281,33 +223,11 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
         const year = roadmapYears.find((planYear) => String(planYear.startYear) === yearStart);
         const firstQuarterWithCourses = year?.quarters.find((q) => (q.courses ?? []).some((c) => !isCustomCourse(c)));
         setSelectedQuarterName(firstQuarterWithCourses?.name ?? '');
-        setScheduleWarning('');
-
-        // Check if schedule is released
-        if (firstQuarterWithCourses) {
-            const exportYearStart = parseInt(yearStart, 10);
-            const releaseYear = getScheduleReleaseComparisonYear(exportYearStart, firstQuarterWithCourses.name);
-            const released = isScheduleReleased(firstQuarterWithCourses.name, releaseYear, currentWeek);
-            if (!released) {
-                setScheduleWarning(getScheduleWarningText(firstQuarterWithCourses.name, exportYearStart));
-            }
-        }
     };
 
     const handleQuarterChange = (event: SelectChangeEvent<string>) => {
         const quarterName = event.target.value;
         setSelectedQuarterName(quarterName);
-        setScheduleWarning('');
-
-        // Check if schedule is released for this quarter
-        if (quarterName && selectedYearStart) {
-            const exportYearStart = parseInt(selectedYearStart, 10);
-            const releaseYear = getScheduleReleaseComparisonYear(exportYearStart, quarterName as QuarterName);
-            const released = isScheduleReleased(quarterName as QuarterName, releaseYear, currentWeek);
-            if (!released) {
-                setScheduleWarning(getScheduleWarningText(quarterName as QuarterName, exportYearStart));
-            }
-        }
     };
 
     const handleExport = useCallback(async () => {
@@ -372,10 +292,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
 
         const url = new URL('/', window.location.origin);
         url.searchParams.set('courseIds', courseIds.join(','));
-        url.searchParams.set(
-            'term',
-            `${parseInt(selectedYearStart, 10) + quarterYearOffsets[quarterName]} ${quarterName}`
-        );
+        url.searchParams.set('term', getExportTermName(selectedYear.startYear, quarterName));
 
         window.location.assign(url.toString());
     }, [
@@ -446,20 +363,6 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
         setSelectedRoadmapId(String(roadmap.id));
         setSelectedYearStart(nextSelection.yearStart);
         setSelectedQuarterName(nextSelection.quarterName);
-        setScheduleWarning('');
-
-        // Check if schedule is released for the default selection
-        if (nextSelection.quarterName && nextSelection.yearStart) {
-            const exportYearStart = parseInt(nextSelection.yearStart, 10);
-            const releaseYear = getScheduleReleaseComparisonYear(
-                exportYearStart,
-                nextSelection.quarterName as QuarterName
-            );
-            const released = isScheduleReleased(nextSelection.quarterName as QuarterName, releaseYear, currentWeek);
-            if (!released) {
-                setScheduleWarning(getScheduleWarningText(nextSelection.quarterName as QuarterName, exportYearStart));
-            }
-        }
     }, [showModal, allPlans, currentPlan.id, selectedRoadmapId, selectedYearStart, selectedQuarterName, currentWeek]);
 
     useEffect(() => {
