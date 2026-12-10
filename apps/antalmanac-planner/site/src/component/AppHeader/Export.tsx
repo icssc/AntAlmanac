@@ -183,6 +183,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const allPlans = useAppSelector(selectAllPlans);
     const currentPlan = useAppSelector(selectCurrentPlan);
     const roadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
+    const saveInProgress = useAppSelector((state) => state.roadmap.saveInProgress);
     const { handler: saveRoadmap } = useSaveRoadmap();
     const isLoggedIn = useIsLoggedIn();
     const dispatch = useAppDispatch();
@@ -396,15 +397,20 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     };
 
     const handleShareURL = async () => {
-        if (!isLoggedIn) {
-            const returnUrl = new URL(window.location.href);
-            returnUrl.searchParams.set('shareRoadmap', '1');
-            redirectToSignIn(returnUrl);
-            return;
-        }
-
         setSharing(true);
         try {
+            if (!isLoggedIn) {
+                if (currentIndex !== lastSavedIndex) {
+                    const { success } = await saveRoadmap({ silent: true });
+                    if (!success) return;
+                }
+
+                const returnUrl = new URL(window.location.href);
+                returnUrl.searchParams.set('shareRoadmap', '1');
+                redirectToSignIn(returnUrl);
+                return;
+            }
+
             const saveResult = await saveRoadmap();
             if (!saveResult?.success) return;
 
@@ -454,7 +460,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
                         <Button
                             variant="contained"
                             startIcon={<Link />}
-                            disabled={saving || sharing || !currentPlan}
+                            disabled={saving || sharing || (!isLoggedIn && saveInProgress) || !currentPlan}
                             onClick={handleShareURL}
                         >
                             {sharing ? 'Copying share URL…' : 'Share via URL'}
