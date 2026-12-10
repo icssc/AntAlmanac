@@ -27,6 +27,7 @@ import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import {
     selectAllPlans,
     selectCurrentPlan,
+    setPlannerShareId,
     setToastMsg,
     setShowToast,
     setToastSeverity,
@@ -400,11 +401,13 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
                 return;
             }
 
-            const shareId =
-                currentPlan.shareId ??
-                (await trpc.roadmaps.ensureShareId.mutate({ plannerId: resolvedPlanId })).shareId;
-            const url = new URL(window.location.href);
-            url.pathname = url.pathname.replace(/\/$/, '') + `/share/${shareId}`;
+            let shareId = currentPlan.shareId;
+            if (!shareId) {
+                shareId = (await trpc.roadmaps.createShareId.mutate({ plannerId: resolvedPlanId })).shareId;
+                dispatch(setPlannerShareId({ plannerId: resolvedPlanId, shareId }));
+            }
+
+            const url = new URL(`/planner/share/${shareId}`, window.location.origin);
             await navigator.clipboard.writeText(url.toString());
 
             handleClose();
