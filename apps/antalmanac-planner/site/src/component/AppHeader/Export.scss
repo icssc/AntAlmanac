@@ -1,5 +1,40 @@
 @use '../../globals';
 
+.export-dialog {
+    .MuiDialogContent-root {
+        padding-bottom: 16px;
+    }
+
+    .export-options {
+        display: grid;
+        gap: 12px;
+    }
+
+    .export-share-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+
+        > .MuiButton-root {
+            flex: 1 1 auto;
+        }
+    }
+
+    .export-options > .MuiButton-root,
+    .export-share-actions > .MuiButton-root {
+        min-height: 40px;
+    }
+
+    .MuiDialogActions-root {
+        padding-inline: 24px;
+        padding-bottom: 16px;
+    }
+
+    .export-back-button {
+        margin-right: auto;
+    }
+}
+
 .export-form {
     display: grid;
     gap: 16px;
