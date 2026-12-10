@@ -12,6 +12,7 @@
         "test": "jest"
     },
     "dependencies": {
+        "@antalmanac-scheduler": "workspace:^",
         "@emotion/cache": "^11.14.0",
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.0",
