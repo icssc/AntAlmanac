@@ -1,8 +1,7 @@
-import { IosShare, WarningAmber } from '@mui/icons-material';
+import { EventNote, Link, Print, WarningAmber } from '@mui/icons-material';
 import {
     Box,
     Button,
-    IconButton,
     Dialog,
     DialogActions,
     DialogContent,
@@ -12,17 +11,15 @@ import {
     MenuItem,
     Select,
     Typography,
-    Divider,
 } from '@mui/material';
 import { CircularProgress } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { type QuarterName } from '@peterportal/types';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import type { FormEvent } from 'react';
 
 import { isCustomCourse, quarterDisplayNames } from '../../helpers/planner';
-import { useIsMobile } from '../../helpers/util';
 import { useIsLoggedIn } from '../../hooks/isLoggedIn';
 import { useSaveRoadmap } from '../../hooks/planner';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
@@ -33,6 +30,7 @@ import {
     setShowToast,
     setToastSeverity,
 } from '../../store/slices/roadmapSlice';
+import trpc from '../../trpc';
 
 import './Export.scss';
 import type { PlannerQuarterCourse } from '../../types/types';
@@ -220,6 +218,8 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const [selectedYearStart, setSelectedYearStart] = useState('');
     const [selectedQuarterName, setSelectedQuarterName] = useState('');
     const [autoExport, setAutoExport] = useState(false);
+    const [view, setView] = useState<'options' | 'scheduler'>('options');
+    const dialogTitleRef = useRef<HTMLHeadingElement>(null);
     const [scheduleWarning, setScheduleWarning] = useState('');
     const allPlans = useAppSelector(selectAllPlans);
     const currentPlan = useAppSelector(selectCurrentPlan);
@@ -227,6 +227,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
     const isLoggedIn = useIsLoggedIn();
     const dispatch = useAppDispatch();
     const [saving, setSaving] = useState(false);
+    const [sharing, setSharing] = useState(false);
     const currentIndex = useAppSelector((state) => state.roadmap.currentRevisionIndex);
     const lastSavedIndex = useAppSelector((state) => state.roadmap.savedRevisionIndex);
     const schedule = useAppSelector((state) => state.schedule);
@@ -240,6 +241,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
 
     const handleClose = () => {
         setShowModal(false);
+        setView('options');
         setSelectedRoadmapId('');
         setSelectedYearStart('');
         setSelectedQuarterName('');
@@ -391,7 +393,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        await handleExport();
+        if (!saving && !sharing) await handleExport();
     };
 
     // Restore export flow from URL params (e.g., after auth redirect)
@@ -405,6 +407,7 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
             setSelectedYearStart(yearStart);
             setSelectedQuarterName(quarterName);
             setShowModal(true);
+            setView('scheduler');
             setAutoExport(true);
         }
     }, [setShowModal, searchParams, allPlans.length, isLoggedIn]);
@@ -459,166 +462,242 @@ const ExportDialog = ({ showModal, setShowModal }: ExportDialogProps) => {
         }
     }, [showModal, allPlans, currentPlan.id, selectedRoadmapId, selectedYearStart, selectedQuarterName, currentWeek]);
 
+    useEffect(() => {
+        if (showModal) dialogTitleRef.current?.focus();
+    }, [showModal, view]);
+
     const roadmapHasNoCourses = () =>
         !roadmapYears.some((y) =>
             (y.quarters || []).some((q) => (q.courses.filter((c) => !isCustomCourse(c)) ?? []).length > 0)
         );
 
-    return (
-        <Dialog open={showModal} onClose={handleClose} className="changelog-modal" maxWidth="xs" fullWidth>
-            <DialogTitle>Export to Scheduler</DialogTitle>
-            <DialogContent>
-                <Box component="form" noValidate onSubmit={handleSubmit} className="export-form">
-                    <FormControl fullWidth>
-                        <InputLabel id="export-roadmap-label">Roadmap</InputLabel>
-                        <Select
-                            labelId="export-roadmap-label"
-                            label="Roadmap"
-                            value={selectedRoadmapId ?? ''}
-                            onChange={handleRoadmapChange}
-                        >
-                            {allPlans.map((plan) => (
-                                <MenuItem key={plan.id} value={String(plan.id)}>
-                                    {plan.name}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    {roadmapHasNoCourses() ? (
-                        <p className="export-form__no-courses">This roadmap has no courses to export.</p>
-                    ) : (
-                        <Box className="export-form__year-quarter-grid">
-                            <FormControl fullWidth>
-                                <InputLabel id="export-year-label">Year</InputLabel>
-                                <Select
-                                    labelId="export-year-label"
-                                    label="Year"
-                                    value={selectedYearStart ?? ''}
-                                    onChange={handleYearChange}
-                                    renderValue={(val) => {
-                                        const year = roadmapYears.find((y) => String(y.startYear) === String(val));
-                                        return year ? <YearDisplayWithRange year={year} /> : '';
-                                    }}
-                                >
-                                    {roadmapYears.map((year) => {
-                                        const hasCourses = year.quarters.some((q) =>
-                                            (q.courses ?? []).some((c) => !isCustomCourse(c))
-                                        );
-                                        return (
-                                            <MenuItem
-                                                key={year.startYear}
-                                                value={String(year.startYear)}
-                                                disabled={!hasCourses}
-                                            >
-                                                <YearDisplayWithRange year={year} />
-                                            </MenuItem>
-                                        );
-                                    })}
-                                </Select>
-                            </FormControl>
+    const printRoadmap = () => {
+        handleClose();
+        setTimeout(() => window.print(), 500);
+    };
 
-                            <FormControl fullWidth disabled={yearQuarters.length === 0}>
-                                <InputLabel id="export-quarter-label">Quarter</InputLabel>
-                                <Select
-                                    labelId="export-quarter-label"
-                                    label="Quarter"
-                                    value={selectedQuarterName ?? ''}
-                                    onChange={handleQuarterChange}
-                                    renderValue={(val) => quarterDisplayNames[val as QuarterName] ?? ''}
-                                >
-                                    {yearQuarters.map((quarter) => {
-                                        const isDisabled = !(quarter.courses ?? []).some((c) => !isCustomCourse(c));
-                                        return (
-                                            <MenuItem key={quarter.name} value={quarter.name} disabled={isDisabled}>
-                                                {quarterDisplayNames[quarter.name]}
-                                            </MenuItem>
-                                        );
-                                    })}
-                                </Select>
-                            </FormControl>
-                        </Box>
-                    )}
-                    {selectedYear && (
-                        <>
-                            <Divider></Divider>
-                            {scheduleWarning && (
-                                <Box className="export-form__schedule-warning">
-                                    <WarningAmber className="export-form__schedule-warning-icon" />
-                                    <Typography variant="body2" className="export-form__schedule-warning-text">
-                                        {scheduleWarning}
-                                    </Typography>
-                                </Box>
-                            )}
-                            <Box className="export-form__courses-list">
-                                <span className="export-form__courses-list-label">Courses to Export:</span>
-                                {selectedYear.quarters
-                                    .find((q) => q.name === selectedQuarterName)
-                                    ?.courses?.filter((course) => !isCustomCourse(course))
-                                    .map((course) => course.id)
-                                    .join(', ') ?? 'None'}
-                            </Box>
-                        </>
-                    )}
+    const handleShareURL = async () => {
+        if (!isLoggedIn) {
+            dispatch(setToastMsg('Sign in to share your roadmap'));
+            dispatch(setToastSeverity('info'));
+            dispatch(setShowToast(true));
+            return;
+        }
+
+        setSharing(true);
+        try {
+            const saveResult = await saveRoadmap();
+            if (!saveResult?.success) return;
+
+            const resolvedPlanId = saveResult.plannerIdLookup?.[currentPlan.id] ?? currentPlan.id;
+            if (resolvedPlanId <= 0) {
+                dispatch(setToastMsg('Save your roadmap before sharing it'));
+                dispatch(setToastSeverity('error'));
+                dispatch(setShowToast(true));
+                return;
+            }
+
+            const shareId =
+                currentPlan.shareId ??
+                (await trpc.roadmaps.ensureShareId.mutate({ plannerId: resolvedPlanId })).shareId;
+            const url = new URL(window.location.href);
+            url.pathname = url.pathname.replace(/\/$/, '') + `/share/${shareId}`;
+            await navigator.clipboard.writeText(url.toString());
+
+            handleClose();
+            dispatch(setToastMsg('Share URL copied to clipboard!'));
+            dispatch(setToastSeverity('success'));
+            dispatch(setShowToast(true));
+        } catch {
+            dispatch(setToastMsg('Unable to copy the share URL'));
+            dispatch(setToastSeverity('error'));
+            dispatch(setShowToast(true));
+        } finally {
+            setSharing(false);
+        }
+    };
+
+    const exportOptionsView = (
+        <Fragment key="options">
+            <DialogContent>
+                <Box className="export-options">
+                    <Box className="export-share-actions">
+                        <Button
+                            variant="contained"
+                            startIcon={<Print />}
+                            disabled={saving || sharing}
+                            onClick={printRoadmap}
+                        >
+                            Export to PDF
+                        </Button>
+                        <Button
+                            variant="contained"
+                            startIcon={<Link />}
+                            disabled={saving || sharing || !currentPlan}
+                            onClick={handleShareURL}
+                        >
+                            {sharing ? 'Copying share URL…' : 'Share via URL'}
+                        </Button>
+                    </Box>
+                    <Button
+                        variant="contained"
+                        startIcon={<EventNote />}
+                        disabled={saving || sharing}
+                        onClick={() => setView('scheduler')}
+                    >
+                        Export to Scheduler
+                    </Button>
                 </Box>
             </DialogContent>
             <DialogActions>
                 <Button variant="text" color="inherit" onClick={handleClose}>
                     Close
                 </Button>
+            </DialogActions>
+        </Fragment>
+    );
+
+    const schedulerExportView = (
+        <Fragment key="scheduler">
+            <DialogContent>
+                <Box
+                    component="form"
+                    id="scheduler-export-form"
+                    noValidate
+                    onSubmit={handleSubmit}
+                    className="export-form"
+                >
+                    <Box className="export-form__fields">
+                        <FormControl fullWidth size="small">
+                            <InputLabel id="export-roadmap-label">Roadmap</InputLabel>
+                            <Select
+                                labelId="export-roadmap-label"
+                                label="Roadmap"
+                                value={selectedRoadmapId ?? ''}
+                                onChange={handleRoadmapChange}
+                            >
+                                {allPlans.map((plan) => (
+                                    <MenuItem key={plan.id} value={String(plan.id)}>
+                                        {plan.name}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
+                        {roadmapHasNoCourses() ? (
+                            <Typography variant="body2" color="text.secondary">
+                                This roadmap has no courses to export.
+                            </Typography>
+                        ) : (
+                            <Box className="export-form__year-quarter-grid">
+                                <FormControl fullWidth size="small">
+                                    <InputLabel id="export-year-label">Year</InputLabel>
+                                    <Select
+                                        labelId="export-year-label"
+                                        label="Year"
+                                        value={selectedYearStart ?? ''}
+                                        onChange={handleYearChange}
+                                        renderValue={(val) => {
+                                            const year = roadmapYears.find((y) => String(y.startYear) === String(val));
+                                            return year ? <YearDisplayWithRange year={year} /> : '';
+                                        }}
+                                    >
+                                        {roadmapYears.map((year) => {
+                                            const hasCourses = year.quarters.some((q) =>
+                                                (q.courses ?? []).some((c) => !isCustomCourse(c))
+                                            );
+                                            return (
+                                                <MenuItem
+                                                    key={year.startYear}
+                                                    value={String(year.startYear)}
+                                                    disabled={!hasCourses}
+                                                >
+                                                    <YearDisplayWithRange year={year} />
+                                                </MenuItem>
+                                            );
+                                        })}
+                                    </Select>
+                                </FormControl>
+
+                                <FormControl fullWidth size="small" disabled={yearQuarters.length === 0}>
+                                    <InputLabel id="export-quarter-label">Quarter</InputLabel>
+                                    <Select
+                                        labelId="export-quarter-label"
+                                        label="Quarter"
+                                        value={selectedQuarterName ?? ''}
+                                        onChange={handleQuarterChange}
+                                        renderValue={(val) => quarterDisplayNames[val as QuarterName] ?? ''}
+                                    >
+                                        {yearQuarters.map((quarter) => {
+                                            const isDisabled = !(quarter.courses ?? []).some((c) => !isCustomCourse(c));
+                                            return (
+                                                <MenuItem key={quarter.name} value={quarter.name} disabled={isDisabled}>
+                                                    {quarterDisplayNames[quarter.name]}
+                                                </MenuItem>
+                                            );
+                                        })}
+                                    </Select>
+                                </FormControl>
+                            </Box>
+                        )}
+                        {selectedYear && scheduleWarning && (
+                            <Box className="export-form__schedule-warning">
+                                <WarningAmber className="export-form__schedule-warning-icon" />
+                                <Typography variant="body2" className="export-form__schedule-warning-text">
+                                    {scheduleWarning}
+                                </Typography>
+                            </Box>
+                        )}
+                    </Box>
+                    {selectedYear && (
+                        <Box className="export-form__courses-list">
+                            <span className="export-form__courses-list-label">Courses to Export:</span>
+                            {selectedYear.quarters
+                                .find((q) => q.name === selectedQuarterName)
+                                ?.courses?.filter((course) => !isCustomCourse(course))
+                                .map((course) => course.id)
+                                .join(', ') ?? 'None'}
+                        </Box>
+                    )}
+                </Box>
+            </DialogContent>
+            <DialogActions>
+                <Button
+                    variant="text"
+                    color="inherit"
+                    onClick={() => setView('options')}
+                    disabled={saving}
+                    className="export-back-button"
+                >
+                    Back
+                </Button>
                 <Button
                     variant="contained"
-                    color="primary"
-                    onClick={handleExport}
-                    disabled={saving || !selectedRoadmap || !selectedYear || !selectedQuarterName}
+                    type="submit"
+                    form="scheduler-export-form"
+                    disabled={saving || sharing || !selectedRoadmap || !selectedYear || !selectedQuarterName}
                     startIcon={saving ? <CircularProgress size={18} color="inherit" /> : undefined}
                 >
                     {saving ? 'Saving…' : currentIndex !== lastSavedIndex ? 'Save & Export' : 'Export'}
                 </Button>
             </DialogActions>
+        </Fragment>
+    );
+
+    return (
+        <Dialog
+            open={showModal}
+            onClose={handleClose}
+            aria-labelledby="roadmap-export-title"
+            className="export-dialog"
+            maxWidth="xs"
+            fullWidth
+        >
+            <DialogTitle id="roadmap-export-title" ref={dialogTitleRef} tabIndex={-1}>
+                {view === 'scheduler' ? 'Export to Scheduler' : 'Export and Share'}
+            </DialogTitle>
+            {view === 'scheduler' ? schedulerExportView : exportOptionsView}
         </Dialog>
     );
 };
 
-const ExportButton = () => {
-    const isMobile = useIsMobile();
-    const isLoggedIn = useIsLoggedIn();
-    const dispatch = useAppDispatch();
-
-    const [showModal, setShowModal] = useState(false);
-
-    const openExportModal = () => {
-        if (!isLoggedIn) {
-            dispatch(setToastMsg('Sign in to export your roadmap'));
-            dispatch(setToastSeverity('info'));
-            dispatch(setShowToast(true));
-            return;
-        }
-        setShowModal(true);
-    };
-
-    return (
-        <>
-            {!isMobile && (
-                <Button
-                    className="header-button"
-                    variant="text"
-                    size="medium"
-                    color="inherit"
-                    startIcon={<IosShare />}
-                    onClick={openExportModal}
-                    aria-label="Export"
-                >
-                    Export
-                </Button>
-            )}
-            {isMobile && (
-                <IconButton onClick={openExportModal} color="inherit" className="header-button">
-                    <IosShare />
-                </IconButton>
-            )}
-            <ExportDialog showModal={showModal} setShowModal={setShowModal} />
-        </>
-    );
-};
-
-export default ExportButton;
+export default ExportDialog;
