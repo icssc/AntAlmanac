@@ -2,7 +2,6 @@
 
 import { type CalendarEvent, isCourseEvent, isSkeletonEvent } from '$components/Calendar/types';
 import { useQuickSearch } from '$hooks/useQuickSearch';
-import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useSelectedEventStore } from '$stores/SelectedEventStore';
 import { cloneElement, isValidElement, memo, useCallback } from 'react';
 import type { EventWrapperProps } from 'react-big-calendar';
@@ -19,8 +18,6 @@ export const CalendarEventWrapper = memo(function CalendarEventWrapper({
     ...props
 }: CalendarEventWrapperProps) {
     const quickSearch = useQuickSearch();
-    const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
 
     const setSelectedEvent = useSelectedEventStore((state) => state.setSelectedEvent);
     const isSelected = useSelectedEventStore((state) => state.selectedEvent === props.event);
@@ -34,13 +31,13 @@ export const CalendarEventWrapper = memo(function CalendarEventWrapper({
             e.preventDefault();
             e.stopPropagation();
 
-            if (!isReadonly && isCourseEvent(props.event) && (e.metaKey || e.ctrlKey)) {
+            if (isCourseEvent(props.event) && (e.metaKey || e.ctrlKey)) {
                 quickSearch(props.event.deptValue, props.event.courseNumber, props.event.term);
             } else {
                 setSelectedEvent(e, props.event);
             }
         },
-        [props.event, isReadonly, quickSearch, setSelectedEvent]
+        [props.event, quickSearch, setSelectedEvent]
     );
 
     return (

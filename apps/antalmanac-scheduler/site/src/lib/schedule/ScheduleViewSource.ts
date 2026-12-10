@@ -22,7 +22,7 @@ export type ScheduleViewEvent = (typeof SCHEDULE_VIEW_EVENTS)[number];
 export interface ScheduleViewSource {
     readonly scope: ScheduleViewScope;
 
-    /** When true, UI must not mutate schedule data or call home-only actions (quick search, delete, etc.). */
+    /** When true, UI must not mutate schedule data (delete, recolor, reorder, etc.). */
     readonly readonly: boolean;
 
     /** When false, all calendar events are shown regardless of the hidden-course map. */

@@ -56,7 +56,6 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
         }
 
         const handleQuickSearch = () => {
-            if (isReadonly) return;
             quickSearch(deptValue, courseNumber, term);
         };
 
@@ -70,16 +69,12 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
                         marginBottom: '0.25rem',
                     }}
                 >
-                    {isReadonly ? (
-                        <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{`${title} ${sectionType}`}</span>
-                    ) : (
-                        <Tooltip title="Quick Search (or CMD/CTRL + Click event)">
-                            <Button size="small" color="secondary" onClick={handleQuickSearch}>
-                                <Search fontSize="small" style={{ marginRight: 5 }} />
-                                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{`${title} ${sectionType}`}</span>
-                            </Button>
-                        </Tooltip>
-                    )}
+                    <Tooltip title="Quick Search (or CMD/CTRL + Click event)">
+                        <Button size="small" color="secondary" onClick={handleQuickSearch}>
+                            <Search fontSize="small" style={{ marginRight: 5 }} />
+                            <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{`${title} ${sectionType}`}</span>
+                        </Button>
+                    </Tooltip>
                     {!isReadonly && (
                         <Tooltip title="Delete">
                             <IconButton
