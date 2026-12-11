@@ -52,6 +52,14 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
     const activeCourse = useAppSelector((state) => state.roadmap.activeCourse);
     const activeCustomCourse = useAppSelector((state) => state.roadmap.activeCustomCourse);
     const activeCourseDraggedFrom = useAppSelector((state) => state.roadmap.activeCourseDragSource);
+    const [showDuplicateWarning, setShowDuplicateWarning] = useState(false);
+    const duplicateWarningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const flashDuplicateWarning = () => {
+        if (duplicateWarningTimer.current) clearTimeout(duplicateWarningTimer.current);
+        setShowDuplicateWarning(true);
+        duplicateWarningTimer.current = setTimeout(() => setShowDuplicateWarning(false), 2000);
+    };
     const isLoggedIn = useIsLoggedIn();
     const isDragging = activeCourse !== null || activeCustomCourse !== null;
     const currentPlan = useAppSelector(selectCurrentPlan);
@@ -98,6 +106,10 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
             return;
         }
         if (!activeCourse) return;
+        if (data.courses.some((course) => course.id === activeCourse.id)) {
+            flashDuplicateWarning();
+            return;
+        }
         const revision = modifyQuarterCourse(currentPlan.id, activeCourse!, sourceQuarter, addToQuarter);
         dispatch(reviseRoadmap(revision));
     };
@@ -146,9 +158,16 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
     };
 
     return (
-        <Card className="quarter" ref={quarterContainerRef} variant="outlined">
+        <Card
+            className={`quarter ${showDuplicateWarning ? 'duplicate-warning' : ''}`}
+            ref={quarterContainerRef}
+            variant="outlined"
+        >
             <div className="quarter-header">
                 <h2 className="quarter-title">{quarterTitle.replace('10 Week', '10wk')}</h2>
+                {showDuplicateWarning && (
+                    <div className="quarter-duplicate-message">Course already in this quarter</div>
+                )}
                 <div className="quarter-units">
                     {unitCount} unit{pluralize(unitCount)}
                 </div>
