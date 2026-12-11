@@ -127,7 +127,3 @@
 /*.menu-button:focus {*/
 /*    background-color: unset !important;*/
 /*}*/
-
-.dark .rbc-today {
-    background-color: var(--mui-palette-background-paper);
-}

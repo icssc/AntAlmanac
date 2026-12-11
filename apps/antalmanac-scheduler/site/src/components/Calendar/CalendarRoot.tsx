@@ -312,6 +312,14 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                 height="0"
                 flexGrow={1}
                 position="relative"
+                sx={(theme) => ({
+                    // Override react-big-calendar's .rbc-today light-blue bg in dark mode
+                    '& .rbc-today': {
+                        ...theme.applyStyles('dark', {
+                            backgroundColor: `${theme.vars.palette.background.paper} !important`,
+                        }),
+                    },
+                })}
             >
                 <TbaCalendarCard />
                 <CalendarEventPopover />
