@@ -1,0 +1,30 @@
+.error {
+    width: 100%;
+    height: calc(100dvh - 52px - env(safe-area-inset-top));
+    font-size: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    h1 {
+        font-size: 3em;
+        text-align: center;
+    }
+
+    .MuiButton-root {
+        font-size: 14px;
+    }
+}
+
+@media only screen and (max-width: 600px) {
+    .error {
+        h1 {
+            font-size: 2em;
+        }
+        img {
+            width: 80%;
+            height: auto;
+        }
+    }
+}
