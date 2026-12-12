@@ -60,8 +60,9 @@ antalmanac
 │    │   ├── db/ - Drizzle schema, migrations, and the database client.
 │    │   └── types/ - shared internal TypeScript types.
 │    └── ios/ - the native iOS wrapper (Swift WebView + push notifications).
-└── packages
-     └── anteater-api/ - Anteater API types, client, and utilities.
+├── packages
+│    └── anteater-api/ - Anteater API types, client, and utilities.
+└── setup/ - the developer setup TUI (mise run setup).
 ```
 
 ## History
@@ -124,24 +125,14 @@ If you ever need help, feel free to get in touch on the [ICSSC Projects Discord 
 
 ## Pre-requisites
 
-1. Install `Node.js`. This allows you to run JavaScript on your computer (outside of a browser).
-   The required version is pinned in the repo's `.nvmrc`, so a version manager can read it automatically (`nvm use` / `fnm use`).
-   We recommend using any of the following version managers to easily switch between Node.js versions.
-    - [nvm](https://github.com/nvm-sh/nvm) - Node-Version-Manager.
-    - [fnm](https://github.com/Schniz/fnm) - Fast-Node-Manager.
-    - [nvm-windows](https://github.com/coreybutler/nvm-windows)
+1. Install `Docker`. This is required to run the local PostgreSQL database.
+    - Windows: [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+    - macOS: [OrbStack](https://orbstack.dev/)
+    - Linux: `curl -fsSL https://get.docker.com | sudo sh`
 
-    Otherwise, download the correct version from [the official website](https://nodejs.org/en/download).
-
-2. Install `pnpm`, our package manager.
-   The exact version we use is pinned in the [root `package.json`](./package.json) (the `packageManager` field).
-
-    ```bash
-    npm install --global pnpm
-    ```
-
-3. Install `Docker`. This is required to run the local PostgreSQL database.
-    - [Docker Desktop](https://www.docker.com/products/docker-desktop) - Available for macOS, Windows, and Linux.
+2. Install [Mise](https://mise.jdx.dev/). It installs the Node.js version pinned in `.nvmrc` and the pnpm version pinned in the [root `package.json`](./package.json).
+    - Windows: `winget install jdx.mise`
+    - macOS/Linux: `curl https://mise.run | sh`
 
 ## Developing
 
@@ -151,51 +142,40 @@ If you ever need help, feel free to get in touch on the [ICSSC Projects Discord 
 
     ```bash
     git clone https://github.com/icssc/AntAlmanac.git
+    cd AntAlmanac
     ```
 
-2. Navigate to the root directory and install the dependencies.
+2. Install Node.js and pnpm, then run the setup.
 
     ```bash
-    cd AntAlmanac && pnpm install
+    mise trust
+    mise install
+    mise run setup
     ```
 
-3. Start the local PostgreSQL database using Docker Compose.
+    The setup installs dependencies, creates `apps/antalmanac/.env`, starts the local PostgreSQL database, runs the migrations, asks for your Anteater API key, and fetches the course data.
+    Every step is safe to repeat, so you can run it again at any time to bring your environment up to date.
 
-    Make sure Docker or [Docker Desktop](https://www.docker.com/products/docker-desktop/) is installed and its daemon is running, then run:
-
-    ```bash
-    docker compose up -d --build
-    ```
-
-    This will start a PostgreSQL database with the port and credentials defined in `docker-compose.yml`.
-
-4. Set up environment variables:
-    - Copy `apps/antalmanac/.env.example` to `apps/antalmanac/.env` and fill in values.
-    - Copy `apps/antalmanac-scheduler/db/.env.example` to `apps/antalmanac-scheduler/db/.env` (same `DB_URL` as above is fine).
-    - For AANTS local runs, use `apps/aants/.env.example` as a template.
-
-5. Run database migrations to set up the database schema.
-
-    ```bash
-    pnpm sched:db:migrate
-    ```
-
-6. Fetch the static data (course information, term data, etc.).
-
-    ```bash
-    pnpm get-data
-    ```
-
-7. Start the development server.
+3. Start the development server.
 
     ```bash
     pnpm dev
     ```
 
-8. View the local website at the URL printed in your terminal (by default http://localhost:3000).
+4. View the local website at the URL printed in your terminal (by default http://localhost:3000).
    As you make changes to the application, those changes will be automatically reflected on the local website with hot reloading.
 
 ### Additional Commands
+
+- **Database**: Start or stop the local PostgreSQL database.
+
+    ```bash
+    pnpm db:start
+    ```
+
+    ```bash
+    pnpm db:stop
+    ```
 
 - **Database Studio**: Open Drizzle Studio to view and manage your local database.
 
@@ -211,6 +191,7 @@ If you ever need help, feel free to get in touch on the [ICSSC Projects Discord 
 
 ### Notes
 
+- For AANTS local runs, use `apps/aants/.env.example` as a template.
 - For more detailed contributor documentation, see the [AntAlmanac docs](https://docs.icssc.club/docs/contributor/antalmanac).
 
 ## Deployment
@@ -226,7 +207,7 @@ AntAlmanac is deployed to AWS using [SST (Serverless Stack)](https://sst.dev). T
 ### Environment Variables
 
 The variables below configure a full production/staging **deployment** and are set in your AWS environment or CI/CD pipeline.
-**For local development you only need the variables in `apps/antalmanac/.env.example` and `apps/antalmanac-scheduler/db/.env.example`;**
+**For local development you only need the variables in `apps/antalmanac/.env.example`;**
 anything tagged _(optional locally)_ - maps, analytics, and the Planner integration - can be left unset when running locally.
 
 - Shared
@@ -260,13 +241,13 @@ If you need access to development credentials, please contact a project lead in 
 
 We consolidate our data directly from official UCI sources such as: UCI Catalogue, UCI Public Records Office, and UCI WebReg (courtesy of [Anteater API](https://github.com/icssc/anteater-api)).
 
-# Disclaimer
+## Disclaimer
 
 Although we consolidate our data directly from official UCI sources, this application is by no means an official UCI tool.
 We strive to keep our data as accurate as possible with the limited support we receive from UCI.
 Please take this into consideration while using the website.
 
-# Terms & Conditions
+## Terms & Conditions
 
 There are no hard policies at the moment for utilizing this tool.
 However, please refrain from abusing the website by methods such as: sending excessive amount of requests in a small period of time or purposely looking to exploit the system.
