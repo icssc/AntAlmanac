@@ -316,7 +316,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     // Override react-big-calendar's .rbc-today light-blue bg in dark mode
                     '& .rbc-today': {
                         ...theme.applyStyles('dark', {
-                            backgroundColor: theme.vars.palette.background.paper,
+                            backgroundColor: `${theme.vars.palette.background.paper} !important`,
                         }),
                     },
                 })}
