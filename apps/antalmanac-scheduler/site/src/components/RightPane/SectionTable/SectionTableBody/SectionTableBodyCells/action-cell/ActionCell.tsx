@@ -3,7 +3,7 @@ import { DeleteButton } from '$components/RightPane/SectionTable/SectionTableBod
 import { NotificationsMenu } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyCells/action-cell/NotificationsMenu';
 import { SectionActionMenu } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyCells/action-cell/SectionActionMenu';
 import { TableBodyCellContainer } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyCells/TableBodyCellContainer';
-import AppStore from '$stores/AppStore';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
 import { useNotificationStore } from '$stores/NotificationStore';
 import { Visibility, VisibilityOff, VisibilityOutlined } from '@mui/icons-material';
@@ -21,17 +21,18 @@ interface ActionCellProps {
 }
 
 export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse, scheduleNames }: ActionCellProps) => {
+    const scheduleSource = useScheduleViewSource();
     const initialized = useNotificationStore((state) => state.initialized);
     const [cycleVisibility, classVisibility] = useHiddenCoursesStore(
         useShallow((state) => [
             state.cycleVisibility,
-            state.getVisibility(AppStore.getCurrentScheduleId(), course.term, section.sectionCode),
+            state.getVisibility(scheduleSource.getCurrentScheduleId(), course.term, section.sectionCode),
         ])
     );
 
     const handleVisibilityToggle = useCallback(() => {
-        cycleVisibility(AppStore.getCurrentScheduleId(), course.term, section.sectionCode);
-    }, [section.sectionCode, course.term, cycleVisibility]);
+        cycleVisibility(scheduleSource.getCurrentScheduleId(), course.term, section.sectionCode);
+    }, [scheduleSource, section.sectionCode, course.term, cycleVisibility]);
 
     return (
         <TableBodyCellContainer sx={{ paddingX: 0.5 }}>

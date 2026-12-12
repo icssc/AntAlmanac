@@ -1,6 +1,7 @@
 import { changeCourseColor } from '$actions/AppStoreActions';
 import { useIsDarkMode } from '$hooks/useIsDarkMode';
 import { useIsMobile } from '$hooks/useIsMobile';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import {
     type SectionColorSetting,
     type ThemeAssignmentMap,
@@ -10,6 +11,7 @@ import {
 } from '$lib/sectionThemes';
 import AppStore from '$stores/AppStore';
 import { colorPickerPresetColors } from '$stores/scheduleHelpers';
+import type { Schedules } from '$stores/Schedules';
 import { selectActiveSectionColor, useSectionThemeStore } from '$stores/SectionThemeStore';
 import { Box, Popover, type PopoverProps, type SxProps, TableCell, Tooltip } from '@mui/material';
 import { type AASection, type AATerm } from '@packages/antalmanac-types';
@@ -31,13 +33,14 @@ const cellSx: SxProps = {
 };
 
 function getDisplayColor(
+    schedule: Schedules,
     section: AASection,
     term: AATerm,
     setting: SectionColorSetting,
     assignments: ThemeAssignmentMap,
     palette: readonly (readonly string[])[]
 ): string {
-    const scheduledSection = AppStore.schedule.findSectionInSchedule(section.sectionCode, term);
+    const scheduledSection = schedule.findSectionInSchedule(section.sectionCode, term);
     if (!scheduledSection) {
         return section.color ?? '#5ec8e0';
     }
@@ -56,7 +59,9 @@ interface SectionTableBodyRowColorStripProps {
 
 export const SectionTableBodyRowColorStrip = memo(({ section, term, visible }: SectionTableBodyRowColorStripProps) => {
     const isMobile = useIsMobile();
-    const clickable = !isMobile && visible;
+    const scheduleSource = useScheduleViewSource();
+    const isReadonly = scheduleSource.readonly;
+    const clickable = !isMobile && visible && !isReadonly;
 
     const sectionColor = useSectionThemeStore((s) => s.sectionColor);
     const activeSectionColor = useSectionThemeStore(selectActiveSectionColor);
@@ -71,7 +76,7 @@ export const SectionTableBodyRowColorStrip = memo(({ section, term, visible }: S
 
     const [hovered, setHovered] = useState(false);
     const [currColor, setCurrColor] = useState(() =>
-        getDisplayColor(section, term, activeSectionColor, assignments, palette)
+        getDisplayColor(scheduleSource.schedule, section, term, activeSectionColor, assignments, palette)
     );
     const [anchorEl, setAnchorEl] = useState<PopoverProps['anchorEl']>(null);
 
@@ -105,24 +110,18 @@ export const SectionTableBodyRowColorStrip = memo(({ section, term, visible }: S
 
     useEffect(() => {
         const syncColor = () => {
-            setCurrColor(getDisplayColor(section, term, activeSectionColor, assignments, palette));
+            setCurrColor(
+                getDisplayColor(scheduleSource.schedule, section, term, activeSectionColor, assignments, palette)
+            );
         };
 
         syncColor();
 
-        AppStore.on('addedCoursesChange', syncColor);
-        AppStore.on('currentScheduleIndexChange', syncColor);
-        AppStore.on('colorChange', syncColor);
-
-        return () => {
-            AppStore.removeListener('addedCoursesChange', syncColor);
-            AppStore.removeListener('currentScheduleIndexChange', syncColor);
-            AppStore.removeListener('colorChange', syncColor);
-        };
-    }, [section, term, activeSectionColor, assignments, palette]);
+        return scheduleSource.subscribe(syncColor, ['addedCoursesChange', 'currentScheduleIndexChange', 'colorChange']);
+    }, [scheduleSource, section, term, activeSectionColor, assignments, palette]);
 
     useEffect(() => {
-        if (!visible) {
+        if (!visible || isReadonly) {
             return;
         }
         const pickerId = courseColorKey(term, section.sectionCode);
@@ -130,7 +129,7 @@ export const SectionTableBodyRowColorStrip = memo(({ section, term, visible }: S
         return () => {
             AppStore.unregisterColorPicker(pickerId, updateColorFromPicker);
         };
-    }, [visible, section.sectionCode, term, updateColorFromPicker]);
+    }, [visible, isReadonly, section.sectionCode, term, updateColorFromPicker]);
 
     if (!visible) {
         return <TableCell sx={cellSx} />;

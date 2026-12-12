@@ -8,6 +8,7 @@ import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
 import { clickToCopy } from '$lib/helpers';
 import buildingCatalogue from '$lib/locations/buildingCatalogue';
 import locationIds from '$lib/locations/locations';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import AppStore from '$stores/AppStore';
 import { formatTimes } from '$stores/calendarizeHelpers';
 import { useTimeFormatStore } from '$stores/SettingsStore';
@@ -27,6 +28,8 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
     const paperRef = useRef<HTMLDivElement>(null);
     const quickSearch = useQuickSearch();
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
+    const scheduleSource = useScheduleViewSource();
+    const isReadonly = scheduleSource.readonly;
 
     const postHog = usePostHog();
 
@@ -72,22 +75,24 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
                             <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{`${title} ${sectionType}`}</span>
                         </Button>
                     </Tooltip>
-                    <Tooltip title="Delete">
-                        <IconButton
-                            size="small"
-                            style={{ textDecoration: 'underline' }}
-                            onClick={() => {
-                                closePopover();
-                                deleteCourse(sectionCode, term, AppStore.getCurrentScheduleIndex());
-                                logAnalytics(postHog, {
-                                    category: analyticsEnum.calendar,
-                                    action: analyticsEnum.calendar.actions.DELETE_COURSE,
-                                });
-                            }}
-                        >
-                            <Delete fontSize="inherit" />
-                        </IconButton>
-                    </Tooltip>
+                    {!isReadonly && (
+                        <Tooltip title="Delete">
+                            <IconButton
+                                size="small"
+                                style={{ textDecoration: 'underline' }}
+                                onClick={() => {
+                                    closePopover();
+                                    deleteCourse(sectionCode, term, AppStore.getCurrentScheduleIndex());
+                                    logAnalytics(postHog, {
+                                        category: analyticsEnum.calendar,
+                                        action: analyticsEnum.calendar.actions.DELETE_COURSE,
+                                    });
+                                }}
+                            >
+                                <Delete fontSize="inherit" />
+                            </IconButton>
+                        </Tooltip>
+                    )}
                 </Box>
                 <table style={{ border: 'none', width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                     <tbody>
@@ -134,18 +139,20 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
                             <td>Final</td>
                             <td style={{ textAlign: 'right' }}>{finalExamString}</td>
                         </tr>
-                        <tr>
-                            <td>Color</td>
-                            <td style={{ textAlign: 'right' }}>
-                                <ColorPicker
-                                    color={selectedEvent.color}
-                                    isCustomEvent={false}
-                                    sectionCode={sectionCode}
-                                    term={term}
-                                    analyticsCategory={analyticsEnum.calendar}
-                                />
-                            </td>
-                        </tr>
+                        {!isReadonly && (
+                            <tr>
+                                <td>Color</td>
+                                <td style={{ textAlign: 'right' }}>
+                                    <ColorPicker
+                                        color={selectedEvent.color}
+                                        isCustomEvent={false}
+                                        sectionCode={sectionCode}
+                                        term={term}
+                                        analyticsCategory={analyticsEnum.calendar}
+                                    />
+                                </td>
+                            </tr>
+                        )}
                     </tbody>
                 </table>
             </Paper>
@@ -163,31 +170,33 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
                 </Box>
             )}
             {notes && <Box sx={{ fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{notes}</Box>}
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <ColorPicker
-                    color={selectedEvent.color}
-                    isCustomEvent={true}
-                    customEventID={selectedEvent.customEventID}
-                    analyticsCategory={analyticsEnum.calendar}
-                />
-                <CustomEventDialog customEvent={AppStore.schedule.getExistingCustomEvent(customEventID)} />
+            {!isReadonly && (
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <ColorPicker
+                        color={selectedEvent.color}
+                        isCustomEvent={true}
+                        customEventID={selectedEvent.customEventID}
+                        analyticsCategory={analyticsEnum.calendar}
+                    />
+                    <CustomEventDialog customEvent={AppStore.schedule.getExistingCustomEvent(customEventID)} />
 
-                <Tooltip title="Delete">
-                    <IconButton
-                        sx={{ padding: 0.5 }}
-                        onClick={() => {
-                            closePopover();
-                            deleteCustomEvent(customEventID, [AppStore.getCurrentScheduleIndex()]);
-                            logAnalytics(postHog, {
-                                category: analyticsEnum.calendar,
-                                action: analyticsEnum.calendar.actions.DELETE_CUSTOM_EVENT,
-                            });
-                        }}
-                    >
-                        <Delete fontSize="small" />
-                    </IconButton>
-                </Tooltip>
-            </Box>
+                    <Tooltip title="Delete">
+                        <IconButton
+                            sx={{ padding: 0.5 }}
+                            onClick={() => {
+                                closePopover();
+                                deleteCustomEvent(customEventID, [AppStore.getCurrentScheduleIndex()]);
+                                logAnalytics(postHog, {
+                                    category: analyticsEnum.calendar,
+                                    action: analyticsEnum.calendar.actions.DELETE_CUSTOM_EVENT,
+                                });
+                            }}
+                        >
+                            <Delete fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                </Box>
+            )}
         </Paper>
     );
 }

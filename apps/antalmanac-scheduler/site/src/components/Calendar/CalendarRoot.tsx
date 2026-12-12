@@ -12,10 +12,10 @@ import { EmptyState } from '$components/EmptyState';
 import { useIsMobile } from '$hooks/useIsMobile';
 import { useSectionThemeAssignments } from '$hooks/useSectionThemeAssignments';
 import { removeLocalStorageSkeletonBlueprint, setLocalStorageSkeletonBlueprint } from '$lib/localStorage';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { applyThemeToCalendarEvents } from '$lib/sectionThemes';
 import { TAB_HREF } from '$lib/tabs/tabs';
 import { getDefaultTerm } from '$lib/term';
-import AppStore from '$stores/AppStore';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
 import { useHoveredStore } from '$stores/HoveredStore';
 import { useScheduleComponentsToggleStore } from '$stores/ScheduleComponentsToggleStore';
@@ -59,13 +59,18 @@ interface CalendarGridProps {
 
 export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => {
     const router = useRouter();
-    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() => AppStore.schedule.getCurrentCourses());
-    const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
-        AppStore.schedule.getCurrentCustomEvents()
+    const scheduleSource = useScheduleViewSource();
+    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() =>
+        scheduleSource.schedule.getCurrentCourses()
     );
-    const [rawEventsInCalendar, setEventsInCalendar] = useState(() => AppStore.getEventsInCalendar());
-    const [rawFinalsEventsInCalendar, setFinalEventsInCalendar] = useState(() => AppStore.getFinalEventsInCalendar());
-    const [currentScheduleId, setCurrentScheduleId] = useState(() => AppStore.getCurrentScheduleId());
+    const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
+        scheduleSource.schedule.getCurrentCustomEvents()
+    );
+    const [rawEventsInCalendar, setEventsInCalendar] = useState(() => scheduleSource.getEventsInCalendar());
+    const [rawFinalsEventsInCalendar, setFinalEventsInCalendar] = useState(() =>
+        scheduleSource.getFinalEventsInCalendar()
+    );
+    const [currentScheduleId, setCurrentScheduleId] = useState(() => scheduleSource.getCurrentScheduleId());
 
     const theme = useTheme();
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
@@ -101,6 +106,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
               : eventsInCalendar;
 
         return raw.filter((e) => {
+            if (!scheduleSource.appliesCourseVisibility) return true;
             if (!isCourseEvent(e)) return true;
             const visibility: VisibilityState =
                 visibilityMap[currentScheduleId]?.[scheduleSectionKey(e.term, e.sectionCode)] ??
@@ -115,6 +121,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         showFinalsSchedule,
         currentScheduleId,
         visibilityMap,
+        scheduleSource.appliesCourseVisibility,
     ]);
 
     useEffect(() => {
@@ -277,25 +284,22 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
 
     useEffect(() => {
         const updateEventsInCalendar = () => {
-            setCurrentScheduleId(AppStore.getCurrentScheduleId());
-            setEventsInCalendar(AppStore.getEventsInCalendar());
-            setFinalEventsInCalendar(AppStore.getFinalEventsInCalendar());
-            setCurrentScheduleCourses(AppStore.schedule.getCurrentCourses());
-            setCurrentScheduleCustomEvents(AppStore.schedule.getCurrentCustomEvents());
+            setCurrentScheduleId(scheduleSource.getCurrentScheduleId());
+            setEventsInCalendar(scheduleSource.getEventsInCalendar());
+            setFinalEventsInCalendar(scheduleSource.getFinalEventsInCalendar());
+            setCurrentScheduleCourses(scheduleSource.schedule.getCurrentCourses());
+            setCurrentScheduleCustomEvents(scheduleSource.schedule.getCurrentCustomEvents());
         };
 
-        AppStore.on('addedCoursesChange', updateEventsInCalendar);
-        AppStore.on('customEventsChange', updateEventsInCalendar);
-        AppStore.on('colorChange', updateEventsInCalendar);
-        AppStore.on('currentScheduleIndexChange', updateEventsInCalendar);
+        updateEventsInCalendar();
 
-        return () => {
-            AppStore.off('addedCoursesChange', updateEventsInCalendar);
-            AppStore.off('customEventsChange', updateEventsInCalendar);
-            AppStore.off('colorChange', updateEventsInCalendar);
-            AppStore.off('currentScheduleIndexChange', updateEventsInCalendar);
-        };
-    }, []);
+        return scheduleSource.subscribe(updateEventsInCalendar, [
+            'addedCoursesChange',
+            'customEventsChange',
+            'colorChange',
+            'currentScheduleIndexChange',
+        ]);
+    }, [scheduleSource]);
 
     return (
         <Box
