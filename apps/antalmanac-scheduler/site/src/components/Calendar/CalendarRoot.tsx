@@ -262,7 +262,8 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
             .filter(Boolean)
             .some((event) => event != null && [0, 6].includes(event.start.getDay()));
 
-    const shouldShowWeekView = showFinalsSchedule ? hasWeekendFinals : hasWeekendCourse;
+    const isWeekendToday = [0, 6].includes(getNow().getDay());
+    const shouldShowWeekView = showFinalsSchedule ? hasWeekendFinals : hasWeekendCourse || isWeekendToday;
     const calendarView = shouldShowWeekView ? Views.WEEK : Views.WORK_WEEK;
 
     const finalsDateFormat = isMobile ? 'M/dd' : 'eee M/dd';
