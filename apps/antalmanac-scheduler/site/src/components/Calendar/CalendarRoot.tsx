@@ -193,6 +193,16 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         [currentScheduleId, theme, visibilityMap]
     );
 
+    const getNow = useCallback(() => {
+        const now = new Date();
+
+        if (showFinalsSchedule) {
+            return now;
+        }
+
+        return new Date(2018, 0, now.getDay(), now.getHours(), now.getMinutes(), now.getSeconds());
+    }, [showFinalsSchedule]);
+
     const colorContrastSufficient = (bg: string) => {
         // This equation is taken from w3c, does not use the colour difference part
         const minBrightnessDiff = 125;
@@ -366,6 +376,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     scrollToTime={startTime}
                     events={events}
                     eventPropGetter={eventStyleGetter}
+                    getNow={getNow}
                     showMultiDayTimes={false}
                     components={CALENDAR_COMPONENTS}
                 />
