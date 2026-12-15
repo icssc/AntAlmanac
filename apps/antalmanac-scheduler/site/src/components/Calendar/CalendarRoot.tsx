@@ -53,6 +53,11 @@ const CALENDAR_COMPONENTS: Components<CalendarEvent, object> = {
 const CALENDAR_MAX_DATE = new Date(2018, 0, 1, 23);
 const noop = () => {};
 
+const isWeekend = (date: Date) => {
+    const day = date.getDay();
+    return day === 0 || day === 6;
+};
+
 interface CalendarGridProps {
     showFinalsSchedule: boolean;
 }
@@ -193,16 +198,6 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         [currentScheduleId, theme, visibilityMap]
     );
 
-    const getNow = useCallback(() => {
-        const now = new Date();
-
-        if (showFinalsSchedule) {
-            return now;
-        }
-
-        return new Date(2018, 0, now.getDay(), now.getHours(), now.getMinutes(), now.getSeconds());
-    }, [showFinalsSchedule]);
-
     const colorContrastSufficient = (bg: string) => {
         // This equation is taken from w3c, does not use the colour difference part
         const minBrightnessDiff = 125;
@@ -242,7 +237,21 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         ]
     );
 
-    const hasWeekendCourse = events.some((event) => event.start.getDay() === 0 || event.start.getDay() === 6);
+    const getNow = useCallback(() => {
+        const now = new Date();
+
+        if (showFinalsSchedule) {
+            return now;
+        }
+
+        if (showEmptyState) {
+            return new Date(0);
+        }
+
+        return new Date(2018, 0, now.getDay(), now.getHours(), now.getMinutes(), now.getSeconds());
+    }, [showFinalsSchedule, showEmptyState]);
+
+    const hasWeekendCourse = events.some((event) => isWeekend(event.start));
     const calendarTimeFormat = isMilitaryTime ? 'HH:mm' : 'h:mm a';
     const calendarGutterTimeFormat = isMilitaryTime ? 'HH:mm' : 'h a';
 
@@ -260,9 +269,9 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         showFinalsSchedule &&
         [...finalsEventsInCalendar, hoveredCalendarizedFinal]
             .filter(Boolean)
-            .some((event) => event != null && [0, 6].includes(event.start.getDay()));
+            .some((event) => event != null && isWeekend(event.start));
 
-    const isWeekendToday = [0, 6].includes(getNow().getDay());
+    const isWeekendToday = isWeekend(getNow());
     const shouldShowWeekView = showFinalsSchedule ? hasWeekendFinals : hasWeekendCourse || isWeekendToday;
     const calendarView = shouldShowWeekView ? Views.WEEK : Views.WORK_WEEK;
 
