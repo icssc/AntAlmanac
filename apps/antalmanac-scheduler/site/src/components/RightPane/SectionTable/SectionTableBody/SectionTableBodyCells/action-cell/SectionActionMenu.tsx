@@ -10,12 +10,14 @@ interface SectionActionMenuProps {
     section: AASection;
     course: AACourseWithTerm;
     scheduleNames: string[];
+    readonly?: boolean;
 }
 
 export const SectionActionMenu = memo(function SectionActionMenu({
     section,
     course,
     scheduleNames,
+    readonly = false,
 }: SectionActionMenuProps) {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
@@ -66,12 +68,13 @@ export const SectionActionMenu = memo(function SectionActionMenu({
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'left' }}
             >
-                {scheduleNames.map((name, index) => (
-                    <MenuItem key={index} onClick={() => handleAddToSchedule(index)}>
-                        Add to {name}
-                    </MenuItem>
-                ))}
-                <MenuItem onClick={handleAddToAll}>Add to All Schedules</MenuItem>
+                {!readonly &&
+                    scheduleNames.map((name, index) => (
+                        <MenuItem key={index} onClick={() => handleAddToSchedule(index)}>
+                            Add to {name}
+                        </MenuItem>
+                    ))}
+                {!readonly && <MenuItem onClick={handleAddToAll}>Add to All Schedules</MenuItem>}
                 <MenuItem onClick={handleCopyLink}>Copy Course Link</MenuItem>
             </Menu>
         </>

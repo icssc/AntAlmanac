@@ -34,6 +34,15 @@ export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse
         cycleVisibility(scheduleSource.getCurrentScheduleId(), course.term, section.sectionCode);
     }, [scheduleSource, section.sectionCode, course.term, cycleVisibility]);
 
+    // TODO: Currently only keeps the copy course link. Add +, visibility, and notification
+    if (scheduleSource.readonly) {
+        return (
+            <TableBodyCellContainer sx={{ paddingX: 0.5 }}>
+                <SectionActionMenu section={section} course={course} scheduleNames={scheduleNames} readonly />
+            </TableBodyCellContainer>
+        );
+    }
+
     return (
         <TableBodyCellContainer sx={{ paddingX: 0.5 }}>
             <Box

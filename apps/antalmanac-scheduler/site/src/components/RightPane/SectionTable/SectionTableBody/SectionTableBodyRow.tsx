@@ -23,7 +23,6 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
     const { section, course, allowHighlight, scheduleNames, scheduleConflict, analyticsCategory } = props;
 
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
     const activeColumns = useColumnStore((store) => store.activeColumns);
     const previewMode = usePreviewStore((store) => store.previewMode);
     const setHoveredEvent = useHoveredStore((store) => store.setHoveredEvent);
@@ -55,8 +54,6 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
 
         return scheduleSource.subscribe(syncAddedCourse, ['addedCoursesChange', 'currentScheduleIndexChange']);
     }, [scheduleSource, section.sectionCode, course.term]);
-
-    const displayColumns = isReadonly ? activeColumns.filter((column) => column !== 'action') : activeColumns;
 
     return (
         <TableRow
@@ -90,7 +87,7 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
         >
             <SectionTableBodyRowColorStrip section={section} term={course.term} visible={addedCourse} />
 
-            {displayColumns.map((column) => (
+            {activeColumns.map((column) => (
                 <SectionTableBodyRowCell
                     key={column}
                     column={column}

@@ -111,9 +111,9 @@ export function SectionTable({
      */
     const width = 780;
     const tableMinWidth = useMemo(() => {
-        const numActiveColumns = activeColumns.filter((column) => !isReadonly || column !== 'action').length;
+        const numActiveColumns = activeColumns.length;
         return (width * numActiveColumns) / TOTAL_NUM_COLUMNS;
-    }, [activeColumns, isReadonly]);
+    }, [activeColumns]);
 
     const cancellationWarning = useMemo(() => getCourseCancellationWarning(course.sections), [course.sections]);
 
@@ -230,7 +230,7 @@ export function SectionTable({
                             <TableHead>
                                 <TableRow>
                                     <TableCell sx={{ padding: 0, width: `${colorStripWidth}px` }} />
-                                    {!isReadonly && <TableCell sx={{ padding: 0, width: `${actionColumnWidth}px` }} />}
+                                    <TableCell sx={{ padding: 0, width: `${actionColumnWidth}px` }} />
                                     {(() => {
                                         const visible = tableHeaderColumnEntries.filter(([column]) =>
                                             activeColumns.includes(column as SectionTableColumn)
