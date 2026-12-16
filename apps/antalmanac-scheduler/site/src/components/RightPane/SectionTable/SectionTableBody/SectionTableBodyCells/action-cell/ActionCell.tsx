@@ -22,6 +22,7 @@ interface ActionCellProps {
 
 export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse, scheduleNames }: ActionCellProps) => {
     const scheduleSource = useScheduleViewSource();
+    const isReadonly = scheduleSource.readonly;
     const initialized = useNotificationStore((state) => state.initialized);
     const [cycleVisibility, classVisibility] = useHiddenCoursesStore(
         useShallow((state) => [
@@ -34,14 +35,6 @@ export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse
         cycleVisibility(scheduleSource.getCurrentScheduleId(), course.term, section.sectionCode);
     }, [scheduleSource, section.sectionCode, course.term, cycleVisibility]);
 
-    if (scheduleSource.readonly) {
-        return (
-            <TableBodyCellContainer sx={{ paddingX: 0.5 }}>
-                <SectionActionMenu section={section} course={course} scheduleNames={scheduleNames} />
-            </TableBodyCellContainer>
-        );
-    }
-
     return (
         <TableBodyCellContainer sx={{ paddingX: 0.5 }}>
             <Box
@@ -50,21 +43,23 @@ export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse
                     alignItems: 'center',
                 }}
             >
-                {addedCourse ? (
-                    <DeleteButton section={section} course={course} />
-                ) : (
-                    <AddButton section={section} course={course} scheduleConflict={scheduleConflict} />
-                )}
+                {!isReadonly &&
+                    (addedCourse ? (
+                        <DeleteButton section={section} course={course} />
+                    ) : (
+                        <AddButton section={section} course={course} scheduleConflict={scheduleConflict} />
+                    ))}
 
-                {initialized ? (
-                    <NotificationsMenu section={section} course={course} />
-                ) : (
-                    <IconButton disabled size="small" sx={{ p: 0.5 }}>
-                        <CircularProgress size={15} />
-                    </IconButton>
-                )}
+                {!isReadonly &&
+                    (initialized ? (
+                        <NotificationsMenu section={section} course={course} />
+                    ) : (
+                        <IconButton disabled size="small" sx={{ p: 0.5 }}>
+                            <CircularProgress size={15} />
+                        </IconButton>
+                    ))}
 
-                {addedCourse ? (
+                {addedCourse && !isReadonly ? (
                     <Tooltip
                         title={
                             classVisibility === VisibilityState.Visible
