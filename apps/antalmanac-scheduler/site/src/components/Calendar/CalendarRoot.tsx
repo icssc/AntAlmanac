@@ -243,7 +243,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         if (showFinalsSchedule) {
             return now;
         }
-
+        
         // A date outside the displayed week matches no column, hiding the current-day highlight on an empty schedule.
         if (showEmptyState) {
             return new Date(0);
