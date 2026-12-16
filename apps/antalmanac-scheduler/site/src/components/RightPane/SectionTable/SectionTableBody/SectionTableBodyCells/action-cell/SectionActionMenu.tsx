@@ -20,7 +20,7 @@ export const SectionActionMenu = memo(function SectionActionMenu({
     scheduleNames,
 }: SectionActionMenuProps) {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-    const readonly = useScheduleViewSource().readonly;
+    const isReadonly = useScheduleViewSource().readonly;
 
     const handleOpen = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(event.currentTarget);
@@ -70,7 +70,7 @@ export const SectionActionMenu = memo(function SectionActionMenu({
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'left' }}
             >
-                {!readonly && [
+                {!isReadonly && [
                     ...scheduleNames.map((name, index) => (
                         <MenuItem key={index} onClick={() => handleAddToSchedule(index)}>
                             Add to {name}

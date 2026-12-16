@@ -108,8 +108,9 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
               ? [...eventsInCalendar, ...hoveredCalendarizedCourses]
               : eventsInCalendar;
 
+        if (!scheduleSource.appliesCourseVisibility) return raw;
+
         return raw.filter((e) => {
-            if (!scheduleSource.appliesCourseVisibility) return true;
             if (!isCourseEvent(e)) return true;
             const visibility: VisibilityState =
                 visibilityMap[currentScheduleId]?.[scheduleSectionKey(e.term, e.sectionCode)] ??

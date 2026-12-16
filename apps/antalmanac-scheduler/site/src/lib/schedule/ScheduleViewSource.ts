@@ -1,4 +1,4 @@
-import type { CalendarEvent, CourseEvent, CustomEvent } from '$components/Calendar/types';
+import type { CalendarEvent, CourseEvent } from '$components/Calendar/types';
 import type { Schedules } from '$stores/Schedules';
 import type { RepeatingCustomEvent, Schedule } from '@packages/antalmanac-types';
 
@@ -36,7 +36,6 @@ export interface ScheduleViewSource {
     getEventsInCalendar(): CalendarEvent[];
     getFinalEventsInCalendar(): CourseEvent[];
     getCourseEventsInCalendar(): CourseEvent[];
-    getCustomEventsInCalendar(): CustomEvent[];
     getCurrentScheduleNote(): string;
     getCurrentCustomEvents(): RepeatingCustomEvent[];
     getCurrentCourses(): Schedule['courses'];

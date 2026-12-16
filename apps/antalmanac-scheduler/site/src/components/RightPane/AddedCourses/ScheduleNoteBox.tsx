@@ -14,7 +14,8 @@ export function ScheduleNoteBox() {
         }))
     );
     const scheduleSource = useScheduleViewSource();
-    const isDisabled = fallbackMode || scheduleSource.readonly;
+    const isReadonly = scheduleSource.readonly;
+    const isDisabled = fallbackMode || isReadonly;
     const [scheduleNote, setScheduleNote] = useState(
         fallbackMode
             ? getCurrentFallbackSchedule(scheduleSource.getCurrentScheduleIndex()).scheduleNote
@@ -24,13 +25,13 @@ export function ScheduleNoteBox() {
 
     const handleNoteChange = useCallback(
         (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-            if (scheduleSource.readonly) {
+            if (isReadonly) {
                 return;
             }
             setScheduleNote(event.target.value);
             updateScheduleNote(event.target.value, scheduleIndex);
         },
-        [scheduleIndex, scheduleSource]
+        [scheduleIndex, isReadonly]
     );
 
     useEffect(() => {
@@ -56,7 +57,7 @@ export function ScheduleNoteBox() {
                 type="text"
                 color="secondary"
                 variant="filled"
-                label={scheduleSource.readonly ? undefined : 'Click here to start typing!'}
+                label={isReadonly ? undefined : 'Click here to start typing!'}
                 onChange={handleNoteChange}
                 value={scheduleNote}
                 inputProps={{

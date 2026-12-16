@@ -13,14 +13,9 @@ import {
 import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import AppStore from '$stores/AppStore';
 import { scheduleOfferingKey } from '$stores/scheduleHelpers';
-import type { Schedules } from '$stores/Schedules';
 import { Box, type SxProps, Typography } from '@mui/material';
 import { type AACourseWithTerm, type RepeatingCustomEvent } from '@packages/antalmanac-types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-function getCurrentCourses(schedule: Schedules): AACourseWithTerm[] {
-    return [...schedule.getCurrentCourses()];
-}
 
 const buttonSx: SxProps = {
     backgroundColor: 'rgba(236, 236, 236, 1)',
@@ -61,13 +56,13 @@ function persistSkeletonBlueprint(courses: AACourseWithTerm[], customEvents: Rep
 }
 
 function persistFromAppStore() {
-    persistSkeletonBlueprint(getCurrentCourses(AppStore.schedule), AppStore.schedule.getCurrentCustomEvents());
+    persistSkeletonBlueprint([...AppStore.getCurrentCourses()], AppStore.getCurrentCustomEvents());
 }
 
 export function AddedCourses() {
     const scheduleSource = useScheduleViewSource();
     const isReadonly = scheduleSource.readonly;
-    const [courses, setCourses] = useState(() => getCurrentCourses(scheduleSource.schedule));
+    const [courses, setCourses] = useState(() => [...scheduleSource.getCurrentCourses()]);
     const [scheduleNames, setScheduleNames] = useState(() => scheduleSource.getScheduleNames());
     const [scheduleIndex, setScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
 
@@ -94,13 +89,12 @@ export function AddedCourses() {
 
     useEffect(() => {
         // The skeleton blueprint caches the user's own schedule, so it always reads from AppStore.
-        //
         // Persist whatever's already in AppStore at mount, in case it was
         // populated before this component mounted and no change event fires
         // later. Skip when both lists are empty so a stale blueprint from a
         // previous session isn't cleared before loadSchedule has a chance to
         // populate AppStore.
-        if (AppStore.schedule.getCurrentCourses().length > 0 || AppStore.schedule.getCurrentCustomEvents().length > 0) {
+        if (AppStore.getCurrentCourses().length > 0 || AppStore.getCurrentCustomEvents().length > 0) {
             persistFromAppStore();
         }
 
@@ -113,7 +107,7 @@ export function AddedCourses() {
 
     useEffect(() => {
         const syncFromSource = () => {
-            setCourses(getCurrentCourses(scheduleSource.schedule));
+            setCourses([...scheduleSource.getCurrentCourses()]);
             setScheduleNames(scheduleSource.getScheduleNames());
             setScheduleIndex(scheduleSource.getCurrentScheduleIndex());
         };

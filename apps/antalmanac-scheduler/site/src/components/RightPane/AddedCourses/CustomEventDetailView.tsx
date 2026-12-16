@@ -26,9 +26,9 @@ export function CustomEventDetailView(props: CustomEventDetailViewProps) {
     const { customEvent, skeleton = false } = props;
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
 
-    const scheduleSource = useScheduleViewSource();
+    const isReadonly = useScheduleViewSource().readonly;
     const fallbackMode = useFallbackStore((state) => state.fallbackMode);
-    const disableActions = fallbackMode || scheduleSource.readonly;
+    const disableActions = fallbackMode || isReadonly;
 
     const readableDateAndTimeFormat = (start: string, end: string, days: boolean[]) => {
         const baseDate = new Date(2000, 0, 1);
