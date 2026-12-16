@@ -8,6 +8,9 @@ concurrency:
     group: ${{ github.head_ref }}-lint
     cancel-in-progress: true
 
+env:
+    ANTEATER_API_URL: ${{ secrets.ANTEATER_API_URL }}
+
 jobs:
     lint:
         runs-on: ubuntu-latest

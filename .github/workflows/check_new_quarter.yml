@@ -6,6 +6,7 @@ on:
     workflow_dispatch:
 
 env:
+    ANTEATER_API_URL: ${{ secrets.ANTEATER_API_URL }}
     ANTEATER_API_KEY: ${{ secrets.ANTEATER_API_KEY }}
 
 permissions:

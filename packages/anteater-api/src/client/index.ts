@@ -25,7 +25,7 @@ export class AAPIError extends Error {
     }
 }
 
-const BASE_URL = 'https://anteaterapi.com';
+const DEFAULT_BASE_URL = 'https://anteaterapi.com';
 const ORIGIN = 'https://antalmanac.com';
 
 export interface AAPIClientOptions {
@@ -33,7 +33,8 @@ export interface AAPIClientOptions {
 }
 
 export function createClient({ apiKey }: AAPIClientOptions = {}) {
-    const http = createFetchClient<paths>({ baseUrl: BASE_URL });
+    const baseUrl = process.env.ANTEATER_API_URL || DEFAULT_BASE_URL;
+    const http = createFetchClient<paths>({ baseUrl });
 
     const auth: Middleware = {
         onRequest({ request }) {
@@ -190,7 +191,7 @@ export function createClient({ apiKey }: AAPIClientOptions = {}) {
 
         // GraphQL is not in the OpenAPI spec; implemented with raw fetch
         async graphql<T>(query: string): Promise<T> {
-            const res = await fetch(`${BASE_URL}/v2/graphql`, {
+            const res = await fetch(`${baseUrl}/v2/graphql`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
