@@ -28,6 +28,7 @@ export interface ScheduleViewSource {
     /** When false, all calendar events are shown regardless of the hidden-course map. */
     readonly appliesCourseVisibility: boolean;
 
+    /** Full schedule data, for lookups the methods below don't cover. Read only */
     readonly schedule: Schedules;
 
     getScheduleNames(): string[];

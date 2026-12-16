@@ -127,12 +127,6 @@ export function TbaCalendarCard() {
 
     useEffect(() => {
         const updateTbaSections = () => {
-            const scheduleIndex = scheduleSource.getCurrentScheduleIndex();
-            if (scheduleIndex == null) {
-                setTbaSections([]);
-                return;
-            }
-
             const courses = scheduleSource.getCurrentCourses();
             const sectionsWithTBA: TbaSection[] = [];
 
