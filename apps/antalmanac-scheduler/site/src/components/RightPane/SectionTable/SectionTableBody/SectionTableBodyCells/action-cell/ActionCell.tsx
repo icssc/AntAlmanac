@@ -37,7 +37,7 @@ export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse
     if (scheduleSource.readonly) {
         return (
             <TableBodyCellContainer sx={{ paddingX: 0.5 }}>
-                <SectionActionMenu section={section} course={course} scheduleNames={scheduleNames} readonly />
+                <SectionActionMenu section={section} course={course} scheduleNames={scheduleNames} />
             </TableBodyCellContainer>
         );
     }

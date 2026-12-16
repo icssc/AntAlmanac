@@ -1,4 +1,5 @@
 import { addCourse } from '$actions/AppStoreActions';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import AppStore from '$stores/AppStore';
 import { openSnackbar } from '$stores/SnackbarStore';
 import { MoreHoriz } from '@mui/icons-material';
@@ -10,16 +11,15 @@ interface SectionActionMenuProps {
     section: AASection;
     course: AACourseWithTerm;
     scheduleNames: string[];
-    readonly?: boolean;
 }
 
 export const SectionActionMenu = memo(function SectionActionMenu({
     section,
     course,
     scheduleNames,
-    readonly = false,
 }: SectionActionMenuProps) {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+    const readonly = useScheduleViewSource().readonly;
 
     const handleOpen = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(event.currentTarget);
