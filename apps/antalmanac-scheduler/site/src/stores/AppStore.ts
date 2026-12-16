@@ -349,7 +349,6 @@ class AppStore extends EventEmitter implements ScheduleViewSource {
         };
         actionTypesStore.autoSaveSchedule(action);
         this.emit('currentScheduleIndexChange');
-        this.emit('scheduleNamesChange', { triggeredBy: 'reorder' });
         this.emit('reorderSchedule');
     }
 

@@ -69,7 +69,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         scheduleSource.schedule.getCurrentCourses()
     );
     const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
-        scheduleSource.schedule.getCurrentCustomEvents()
+        scheduleSource.getCurrentCustomEvents()
     );
     const [rawEventsInCalendar, setEventsInCalendar] = useState(() => scheduleSource.getEventsInCalendar());
     const [rawFinalsEventsInCalendar, setFinalEventsInCalendar] = useState(() =>
@@ -310,7 +310,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
             setEventsInCalendar(scheduleSource.getEventsInCalendar());
             setFinalEventsInCalendar(scheduleSource.getFinalEventsInCalendar());
             setCurrentScheduleCourses(scheduleSource.schedule.getCurrentCourses());
-            setCurrentScheduleCustomEvents(scheduleSource.schedule.getCurrentCustomEvents());
+            setCurrentScheduleCustomEvents(scheduleSource.getCurrentCustomEvents());
         };
 
         updateEventsInCalendar();
