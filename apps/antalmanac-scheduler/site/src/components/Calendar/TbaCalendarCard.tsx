@@ -133,7 +133,7 @@ export function TbaCalendarCard() {
                 return;
             }
 
-            const courses = scheduleSource.schedule.getCurrentCourses();
+            const courses = scheduleSource.getCurrentCourses();
             const sectionsWithTBA: TbaSection[] = [];
 
             for (const course of courses) {

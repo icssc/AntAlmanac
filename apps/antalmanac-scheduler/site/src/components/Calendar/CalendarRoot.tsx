@@ -66,7 +66,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
     const router = useRouter();
     const scheduleSource = useScheduleViewSource();
     const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() =>
-        scheduleSource.schedule.getCurrentCourses()
+        scheduleSource.getCurrentCourses()
     );
     const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
         scheduleSource.getCurrentCustomEvents()
@@ -309,7 +309,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
             setCurrentScheduleId(scheduleSource.getCurrentScheduleId());
             setEventsInCalendar(scheduleSource.getEventsInCalendar());
             setFinalEventsInCalendar(scheduleSource.getFinalEventsInCalendar());
-            setCurrentScheduleCourses(scheduleSource.schedule.getCurrentCourses());
+            setCurrentScheduleCourses(scheduleSource.getCurrentCourses());
             setCurrentScheduleCustomEvents(scheduleSource.getCurrentCustomEvents());
         };
 

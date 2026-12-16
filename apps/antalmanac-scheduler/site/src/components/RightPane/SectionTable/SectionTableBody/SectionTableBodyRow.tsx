@@ -28,7 +28,7 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
     const setHoveredEvent = useHoveredStore((store) => store.setHoveredEvent);
 
     const [addedCourse, setAddedCourse] = useState(() =>
-        scheduleSource.schedule.getAddedSectionCodes().has(scheduleSectionKey(course.term, section.sectionCode))
+        scheduleSource.getAddedSectionCodes().has(scheduleSectionKey(course.term, section.sectionCode))
     );
 
     const handleMouseEnter = useCallback(() => {
@@ -47,7 +47,7 @@ export const SectionTableBodyRow = memo((props: SectionTableBodyRowProps) => {
         const sectionKey = scheduleSectionKey(course.term, section.sectionCode);
 
         const syncAddedCourse = () => {
-            setAddedCourse(scheduleSource.schedule.getAddedSectionCodes().has(sectionKey));
+            setAddedCourse(scheduleSource.getAddedSectionCodes().has(sectionKey));
         };
 
         syncAddedCourse();

@@ -1,6 +1,6 @@
 import type { CalendarEvent, CourseEvent, CustomEvent } from '$components/Calendar/types';
 import type { Schedules } from '$stores/Schedules';
-import type { RepeatingCustomEvent } from '@packages/antalmanac-types';
+import type { RepeatingCustomEvent, Schedule } from '@packages/antalmanac-types';
 
 export type ScheduleViewScope = 'home' | 'friend';
 
@@ -39,6 +39,8 @@ export interface ScheduleViewSource {
     getCustomEventsInCalendar(): CustomEvent[];
     getCurrentScheduleNote(): string;
     getCurrentCustomEvents(): RepeatingCustomEvent[];
+    getCurrentCourses(): Schedule['courses'];
+    getAddedSectionCodes(): Set<string>;
 
     changeCurrentSchedule(index: number): void;
 
