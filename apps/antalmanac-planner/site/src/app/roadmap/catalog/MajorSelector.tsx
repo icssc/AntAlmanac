@@ -42,7 +42,7 @@ const MajorSelector: FC = () => {
     const hasFetchedSelectedMajors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
     const snapshotMajorIds = useRef(new Set<string>());
-    // Set once the user changes their selection, so a slower server response can't overwrite the change
+    // So a slower server response can't overwrite the user's own changes
     const editedByUser = useRef(false);
     const [savedMajors, setSavedMajors] = useState<SavedMajorProgram[]>([]);
 
@@ -140,13 +140,12 @@ const MajorSelector: FC = () => {
         [savedMajors, saveMajors, selectedMajors]
     );
 
-    // Show the last-seen selection immediately (so its requirements can start loading without waiting for the major
-    // list and the saved selection); the server's copy below replaces it
+    // Show the last-seen selection until the server's copy below replaces it
     useEffect(() => {
         if (!isLoggedIn || !userKey || hydratedFromSnapshot.current) return;
         hydratedFromSnapshot.current = true;
-        const snapshot = readUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey);
-        if (!snapshot || !Array.isArray(snapshot.majors) || !Array.isArray(snapshot.saved)) return;
+        const snapshot = readUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, ['majors', 'saved']);
+        if (!snapshot) return;
         for (const major of snapshot.majors) {
             dispatch(addMajor(major));
             const saved = snapshot.saved.find((s) => s.majorId === major.id);
@@ -166,7 +165,6 @@ const MajorSelector: FC = () => {
         trpc.programs.getSavedMajors
             .query()
             .then((savedMajors) => {
-                // The user's edits were saved after this request was made, so they are newer than this response
                 if (editedByUser.current) return;
                 const serverMajors: MajorProgram[] = [];
                 for (const savedMajor of savedMajors) {
@@ -181,7 +179,7 @@ const MajorSelector: FC = () => {
                         })
                     );
                 }
-                // Drop anything the last-seen copy showed that the server no longer has (e.g. changed on another device)
+                // Drop snapshot majors the server no longer has (e.g. changed on another device)
                 for (const id of snapshotMajorIds.current) {
                     if (!serverMajors.some((m) => m.id === id)) dispatch(removeMajor(id));
                 }

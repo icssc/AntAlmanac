@@ -7,7 +7,7 @@ import { ReactSortable, SortableEvent } from 'react-sortablejs';
 
 import { isCustomCourse } from '../../../helpers/customCourses';
 import { quarterDisplayNames, calculateTotalUnits } from '../../../helpers/planner';
-import { getTermMismatch, isUpcomingQuarter } from '../../../helpers/quarterDates';
+import { getTermMismatch, isPastAcademicYear, isUpcomingQuarter } from '../../../helpers/quarterDates';
 import {
     ModifiedQuarter,
     modifyQuarterCourse,
@@ -60,15 +60,14 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
     const startYear = currentPlan.content.yearPlans[yearIndex].startYear;
     const courses = data.courses;
 
-    // Look up the official start date only when a course here would actually trigger the "not offered" warning, and
-    // never for quarters the approximate dates already show as started (their warnings are suppressed anyway)
+    // "Not offered" warnings only apply to quarters that haven't started, so only look up the start date if needed
     const hasOfferingMismatch =
-        isUpcomingQuarter(startYear, data.name) &&
+        !isPastAcademicYear(startYear) &&
         courses.some(
             (course) => !('courseName' in course) && getTermMismatch(course.terms, data.name, startYear) !== undefined
         );
     const instructionStart = useInstructionStart(startYear, data.name, hasOfferingMismatch);
-    const quarterUpcoming = isUpcomingQuarter(startYear, data.name, new Date(), instructionStart);
+    const quarterUpcoming = isUpcomingQuarter(instructionStart);
 
     // Calculate Quarter Stats
     const unitCount = useMemo(() => {
@@ -223,7 +222,6 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
                         }
                     });
 
-                    // Only warn about quarters that have not started yet; past quarters can't be re-planned
                     const termMismatch = quarterUpcoming
                         ? getTermMismatch(course.terms, data.name, startYear)
                         : undefined;

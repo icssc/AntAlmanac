@@ -4,7 +4,7 @@ import { searchAPIResults } from './util';
 const cacheKey = 'planner-course-details-v1';
 const cacheLifetime = 5 * 60 * 1000;
 
-// Cache public catalog data only. Plan structure and edits still come from the roadmap loader.
+// Short-lived cache of public catalog data for the courses in a roadmap
 const inflight = new Map<string, Promise<BatchCourseData>>();
 
 export function loadPlannerCourses(courseIds: string[]): Promise<BatchCourseData> {

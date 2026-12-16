@@ -1,22 +1,15 @@
 import type { QuarterName } from '@peterportal/types';
 
-/**
- * Approximate first day of each quarter, as [month (0-indexed), day, year offset from the academic year's start year].
- * Only a fallback for terms the Anteater API calendar doesn't cover yet; precise enough to tell upcoming quarters
- * from past ones.
- */
-const quarterStarts: Record<string, [number, number, number]> = {
-    Fall: [8, 24, 0],
-    Winter: [0, 5, 1],
-    Spring: [2, 28, 1],
-    Summer1: [5, 20, 1],
-    Summer10wk: [5, 20, 1],
-    Summer2: [7, 1, 1],
-};
-
 /** The calendar year a quarter of the academic year starting in `startYear` falls in */
 export const quarterCalendarYear = (startYear: number, quarterName: string) =>
     quarterName === 'Fall' ? startYear : startYear + 1;
+
+/** The start year of the academic year in progress (academic years start in September) */
+const currentAcademicStartYear = (now: Date) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1);
+
+/** Whether every quarter of the academic year starting in `startYear` has already ended */
+export const isPastAcademicYear = (startYear: number, now: Date = new Date()) =>
+    startYear < currentAcademicStartYear(now);
 
 /** Parses a YYYY-MM-DD date as the start of that day in local time */
 function parseDay(day: string): Date | null {
@@ -25,22 +18,14 @@ function parseDay(day: string): Date | null {
 }
 
 /**
- * Whether a quarter in the academic year starting in `startYear` has not started yet. Quarters that are in progress
- * or already finished are not upcoming. Uses the official instruction start (YYYY-MM-DD) when given, otherwise an
- * approximation. Unknown quarter names are treated as upcoming.
+ * Whether a quarter has not started yet, given its official first day of instruction (YYYY-MM-DD): undefined while
+ * that is still loading (treated as not upcoming), or null when its calendar isn't published yet (so it's upcoming).
  */
-export function isUpcomingQuarter(
-    startYear: number,
-    quarterName: string,
-    now: Date = new Date(),
-    instructionStart?: string | null
-): boolean {
-    const official = instructionStart ? parseDay(instructionStart) : null;
-    if (official) return now < official;
-    const start = quarterStarts[quarterName];
-    if (!start) return true;
-    const [month, day, yearOffset] = start;
-    return now < new Date(startYear + yearOffset, month, day);
+export function isUpcomingQuarter(instructionStart: string | null | undefined, now: Date = new Date()): boolean {
+    if (instructionStart === undefined) return false;
+    if (instructionStart === null) return true;
+    const start = parseDay(instructionStart);
+    return !!start && now < start;
 }
 
 const searchPrevYears = 2;
@@ -55,8 +40,7 @@ export function getTermMismatch(
     startYear: number,
     now: Date = new Date()
 ): QuarterName | 'RecentYears' | undefined {
-    const currentStartYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
-    const useYear = Math.min(currentStartYear, startYear);
+    const useYear = Math.min(currentAcademicStartYear(now), startYear);
     const termYear = quarterName === 'Fall' ? useYear : useYear + 1;
     for (let i = 0; i <= searchPrevYears; i++) {
         if (terms.includes(`${termYear - i} ${quarterName}`)) return undefined;

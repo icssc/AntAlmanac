@@ -88,8 +88,12 @@ export const roadmapSlice = createSlice({
         activeCourseDragSource: null as Omit<SetActiveCoursePayload, 'course'> | null,
         /** Whether the roadmap is loading */
         roadmapLoading: true,
-        /** True while the roadmap shown comes from the local snapshot rather than the server. */
+        /** True while the roadmap shown is the read-only local snapshot rather than the server copy */
         snapshotPending: false,
+        /** Whether the account roadmap request failed */
+        roadmapLoadFailed: false,
+        /** Incremented to request the account roadmap again after a failure */
+        roadmapLoadAttempt: 0,
         saveInProgress: false,
         toastMsg: '',
         toastSeverity: 'info' as ToastSeverity,
@@ -117,6 +121,13 @@ export const roadmapSlice = createSlice({
         },
         setSnapshotPending: (state, action: PayloadAction<boolean>) => {
             state.snapshotPending = action.payload;
+        },
+        setRoadmapLoadFailed: (state, action: PayloadAction<boolean>) => {
+            state.roadmapLoadFailed = action.payload;
+        },
+        retryRoadmapLoad: (state) => {
+            state.roadmapLoadFailed = false;
+            state.roadmapLoadAttempt++;
         },
         setSaveInProgress: (state, action: PayloadAction<boolean>) => {
             state.saveInProgress = action.payload;
@@ -237,8 +248,7 @@ export const roadmapSlice = createSlice({
             state.showAddCourse = action.payload;
         },
         setPlanIndex: (state, action: PayloadAction<number>) => {
-            // Callers select a just-created plan by index; if the edit was ignored (e.g. the roadmap is still a
-            // read-only snapshot) that plan doesn't exist, and an out-of-range index would break every plan selector
+            // Clamp: callers may select a just-created plan whose creation was ignored (e.g. during the snapshot)
             state.currentPlanIndex = Math.max(0, Math.min(action.payload, state.plans.length - 1));
         },
         setShowSavedCourses: (state, action: PayloadAction<boolean>) => {
@@ -293,6 +303,8 @@ export const {
     setShowSavedCourses,
     setRoadmapLoading,
     setSnapshotPending,
+    setRoadmapLoadFailed,
+    retryRoadmapLoad,
     setSaveInProgress,
     reviseRoadmap,
     undoRoadmapRevision,

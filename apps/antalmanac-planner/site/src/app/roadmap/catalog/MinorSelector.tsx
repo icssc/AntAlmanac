@@ -47,7 +47,7 @@ const MinorSelector: FC = () => {
     const hasFetchedSelectedMinors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
     const snapshotMinorIds = useRef(new Set<string>());
-    // Set once the user changes their selection, so a slower server response can't overwrite the change
+    // So a slower server response can't overwrite the user's own changes
     const editedByUser = useRef(false);
 
     const [minorsLoading, setMinorsLoading] = useState(false);
@@ -122,12 +122,12 @@ const MinorSelector: FC = () => {
         [saveMinors, selectedMinors]
     );
 
-    // Show the last-seen selection immediately; the server's copy below replaces it
+    // Show the last-seen selection until the server's copy below replaces it
     useEffect(() => {
         if (!isLoggedIn || !userKey || hydratedFromSnapshot.current) return;
         hydratedFromSnapshot.current = true;
-        const snapshot = readUserSnapshot<MinorsSnapshot>(minorsSnapshotName, userKey);
-        if (!snapshot || !Array.isArray(snapshot.minors) || !Array.isArray(snapshot.saved)) return;
+        const snapshot = readUserSnapshot<MinorsSnapshot>(minorsSnapshotName, userKey, ['minors', 'saved']);
+        if (!snapshot) return;
         for (const minor of snapshot.minors) {
             dispatch(addMinor(minor));
             const saved = snapshot.saved.find((s) => s.id === minor.id);
@@ -146,7 +146,6 @@ const MinorSelector: FC = () => {
         trpc.programs.getSavedMinors
             .query()
             .then((savedMinors) => {
-                // The user's edits were saved after this request was made, so they are newer than this response
                 if (editedByUser.current) return;
                 const serverMinors: MinorProgram[] = [];
                 for (const savedMinor of savedMinors) {
@@ -158,7 +157,7 @@ const MinorSelector: FC = () => {
                         setMinorCatalogYear({ minorId: savedMinor.id, catalogYear: savedMinor.catalogYear ?? null })
                     );
                 }
-                // Drop anything the last-seen copy showed that the server no longer has
+                // Drop snapshot minors the server no longer has
                 for (const id of snapshotMinorIds.current) {
                     if (!serverMinors.some((m) => m.id === id)) dispatch(removeMinor(id));
                 }

@@ -3,7 +3,7 @@ import { cachedProgramQuery } from './programCache';
 beforeEach(() => sessionStorage.clear());
 
 it('fetches once per key and gives each caller its own copy', async () => {
-    const fetcher = jest.fn().mockResolvedValue({ requirements: [1] });
+    const fetcher = jest.fn<Promise<{ requirements: number[] }>, []>().mockResolvedValue({ requirements: [1] });
     const a = await cachedProgramQuery('k', fetcher);
     a.requirements.push(2);
     const b = await cachedProgramQuery('k', fetcher);

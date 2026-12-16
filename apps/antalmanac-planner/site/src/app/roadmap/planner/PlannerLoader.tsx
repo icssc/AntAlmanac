@@ -30,6 +30,7 @@ import {
     selectYearPlans,
     setInitialPlannerData,
     setInvalidCourses,
+    setRoadmapLoadFailed,
     setRoadmapLoading,
     setSnapshotPending,
     setToastMsg,
@@ -75,12 +76,12 @@ const PlannerLoader: FC = () => {
     const currentPlanData = useAppSelector(selectYearPlans);
     const isCHC = Boolean(useAppSelector(selectCurrentPlan)?.chc);
     const isRoadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
+    const roadmapLoadAttempt = useAppSelector((state) => state.roadmap.roadmapLoadAttempt);
     const isLoggedIn = useIsLoggedIn();
     const userKey = useAppSelector((state) => state.user.user?.email);
     useCheckUnsavedChanges();
 
     const serverRoadmapReceived = useRef(false);
-    // The roadmap painted from the snapshot, until the server copy has been reconciled with it
     const paintedSnapshot = useRef<SavedRoadmap | null>(null);
     const [roadmapLoaded, setRoadmapLoaded] = useState(false);
     const [initialLocalRoadmap, setInitialLocalRoadmap] = useState<SavedRoadmap | null>(null);
@@ -117,7 +118,6 @@ const PlannerLoader: FC = () => {
                 JSON.stringify(snapshot.planners) === JSON.stringify(roadmap.planners) &&
                 snapshot.currentPlanIndex === roadmap.currentPlanIndex;
             if (snapshotAccurate) {
-                // The roadmap on screen is already the server's; just unlock it (the snapshot was read-only)
                 dispatch(setSnapshotPending(false));
                 dispatch(setRoadmapLoading(false));
                 return;
@@ -179,17 +179,30 @@ const PlannerLoader: FC = () => {
         dispatch(setRoadmapLoading(true));
     }, [dispatch]);
 
+    const fetchRoadmap = useCallback(() => {
+        loadRoadmap(isLoggedIn)
+            .then(({ accountRoadmap, localRoadmap }) => {
+                serverRoadmapReceived.current = true;
+                if (accountRoadmap && userKey) writeRoadmapSnapshot(userKey, accountRoadmap);
+                const roadmap = accountRoadmap ?? localRoadmap;
+                if (roadmap) prefetchPlannerCourses(roadmap.planners);
+                setInitialAccountRoadmap(accountRoadmap);
+                setInitialLocalRoadmap(localRoadmap);
+                // Guest transfers live in localStorage, which loadRoadmap may have been upgrading
+                if (!isLoggedIn) dispatch(setDataLoadState('loading'));
+            })
+            .catch(() => dispatch(setRoadmapLoadFailed(true)));
+    }, [dispatch, isLoggedIn, userKey]);
+
     // Read & upgrade the local roadmap, then trigger loading transfers
     useEffect(() => {
         // must wait for setRoadmapLoading(true) since that change will only trigger this useEffect once
         // This is to avoid issues with loadRoadmap() being called twice.
         if (!isRoadmapLoading || initialAccountRoadmap || initialLocalRoadmap) return;
 
-        // Paint the last-seen account roadmap right away; the server copy below always replaces it
-        // Account transfer credits are independent of the roadmap, so request them alongside it. Guests' transfers live
-        // in localStorage, which loading the roadmap may still be upgrading, so those wait for it.
         if (isLoggedIn) dispatch(setDataLoadState('loading'));
 
+        // Show the last-seen account roadmap (read-only) until the server copy arrives
         const snapshot = isLoggedIn && userKey ? readRoadmapSnapshot(userKey) : null;
         if (snapshot) {
             prefetchPlannerCourses(snapshot.planners);
@@ -204,16 +217,7 @@ const PlannerLoader: FC = () => {
             });
         }
 
-        loadRoadmap(isLoggedIn).then(({ accountRoadmap, localRoadmap }) => {
-            serverRoadmapReceived.current = true;
-            if (accountRoadmap && userKey) writeRoadmapSnapshot(userKey, accountRoadmap);
-            // Fetch catalog data in parallel with the transfer-credit requests that gate rendering.
-            const early = accountRoadmap ?? localRoadmap;
-            if (early) prefetchPlannerCourses(early.planners);
-            setInitialAccountRoadmap(accountRoadmap);
-            setInitialLocalRoadmap(localRoadmap);
-            if (!isLoggedIn) dispatch(setDataLoadState('loading'));
-        });
+        fetchRoadmap();
     }, [
         dispatch,
         isRoadmapLoading,
@@ -222,9 +226,18 @@ const PlannerLoader: FC = () => {
         isLoggedIn,
         userKey,
         getPlanIndexFromQuery,
+        fetchRoadmap,
     ]);
 
-    // Render the roadmap as soon as it's expanded; transfers only affect validation, which re-runs when they load
+    // Retry when the user asks to after a failed load
+    const handledLoadAttempt = useRef(0);
+    useEffect(() => {
+        if (roadmapLoadAttempt === handledLoadAttempt.current) return;
+        handledLoadAttempt.current = roadmapLoadAttempt;
+        if (!serverRoadmapReceived.current) fetchRoadmap();
+    }, [roadmapLoadAttempt, fetchRoadmap]);
+
+    // Transfers only affect validation, so don't wait for them to render the roadmap
     useEffect(() => {
         if (!initialLocalRoadmap || roadmapLoaded) return;
         populateExistingRoadmap(initialAccountRoadmap ?? initialLocalRoadmap).then(() => setRoadmapLoaded(true));
@@ -271,9 +284,7 @@ const PlannerLoader: FC = () => {
         dispatch,
     ]);
 
-    // Validate courses on change, but only once everything validation depends on has loaded (the server roadmap and
-    // the user's transfer credits).
-    // Validating the read-only snapshot or a roadmap without transfers would flag courses incorrectly.
+    // Validate courses on change, once the server roadmap and transfers have both loaded
     useEffect(() => {
         if (!roadmapLoaded || !userTransfersLoaded) return;
         const transferNames = getNamesOfTransfers(transferred.courses, transferred.ap, transferred.apInfo);

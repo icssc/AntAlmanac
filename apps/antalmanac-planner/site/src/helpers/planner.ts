@@ -221,7 +221,7 @@ export const prefetchPlannerCourses = (plans: SavedPlannerData[]) => {
 };
 
 export const expandAllPlanners = async (plans: SavedPlannerData[]): Promise<RoadmapPlan[]> => {
-    // One deduplicated (and briefly cached) catalog lookup shared by every plan.
+    // One catalog lookup shared by every plan
     const courses = await loadPlannerCourses(officialCourseIds(plans));
     return await Promise.all(
         plans.map(async (p) => {

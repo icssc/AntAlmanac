@@ -1,44 +1,33 @@
-import { getTermMismatch, isUpcomingQuarter, quarterCalendarYear } from './quarterDates';
+import { getTermMismatch, isPastAcademicYear, isUpcomingQuarter, quarterCalendarYear } from './quarterDates';
 
 const nov2026 = new Date(2026, 10, 19);
 
-it('treats quarters that already ended as not upcoming', () => {
-    for (const quarter of ['Fall', 'Winter', 'Spring', 'Summer1', 'Summer10wk', 'Summer2']) {
-        expect(isUpcomingQuarter(2025, quarter, nov2026)).toBe(false);
-    }
-});
-
-it('treats the quarter in progress as not upcoming, and later quarters as upcoming', () => {
-    expect(isUpcomingQuarter(2026, 'Fall', nov2026)).toBe(false);
-    expect(isUpcomingQuarter(2026, 'Winter', nov2026)).toBe(true);
-    expect(isUpcomingQuarter(2026, 'Spring', nov2026)).toBe(true);
-    expect(isUpcomingQuarter(2026, 'Summer1', nov2026)).toBe(true);
-    expect(isUpcomingQuarter(2027, 'Fall', nov2026)).toBe(true);
+it('treats academic years before the current one as past', () => {
+    expect(isPastAcademicYear(2025, nov2026)).toBe(true);
+    expect(isPastAcademicYear(2026, nov2026)).toBe(false);
+    expect(isPastAcademicYear(2027, nov2026)).toBe(false);
+    // The 2025-26 year is still in progress until September 2026
+    expect(isPastAcademicYear(2025, new Date(2026, 7, 31))).toBe(false);
 });
 
 it('uses the academic year, so Winter 2027 belongs to the 2026-27 year', () => {
     expect(quarterCalendarYear(2026, 'Fall')).toBe(2026);
     expect(quarterCalendarYear(2026, 'Winter')).toBe(2027);
-    expect(isUpcomingQuarter(2026, 'Winter', new Date(2027, 0, 4))).toBe(true);
-    expect(isUpcomingQuarter(2026, 'Winter', new Date(2027, 0, 6))).toBe(false);
 });
 
-it('prefers the official instruction start over the approximation', () => {
-    // Fall 2026 instruction starts 2026-09-24; the approximation would be the same day, so move "now" between them
-    expect(isUpcomingQuarter(2026, 'Fall', new Date(2026, 8, 22), '2026-09-24')).toBe(true);
-    expect(isUpcomingQuarter(2026, 'Fall', new Date(2026, 8, 25), '2026-09-24')).toBe(false);
-    // An official date overrides the approximation in either direction
-    expect(isUpcomingQuarter(2026, 'Winter', new Date(2027, 0, 5), '2027-01-11')).toBe(true);
+it('is upcoming only before the official first day of instruction', () => {
+    expect(isUpcomingQuarter('2026-09-24', new Date(2026, 8, 23))).toBe(true);
+    expect(isUpcomingQuarter('2026-09-24', new Date(2026, 8, 24))).toBe(false);
+    expect(isUpcomingQuarter('2026-09-24', nov2026)).toBe(false);
 });
 
-it('falls back to the approximation when the official date is missing or malformed', () => {
-    expect(isUpcomingQuarter(2025, 'Fall', nov2026, null)).toBe(false);
-    expect(isUpcomingQuarter(2025, 'Fall', nov2026, 'not a date')).toBe(false);
-    expect(isUpcomingQuarter(2027, 'Fall', nov2026, null)).toBe(true);
+it('is upcoming when the calendar is not published yet, and not while it is still loading', () => {
+    expect(isUpcomingQuarter(null, nov2026)).toBe(true);
+    expect(isUpcomingQuarter(undefined, nov2026)).toBe(false);
 });
 
-it('treats unknown quarter names as upcoming', () => {
-    expect(isUpcomingQuarter(2020, 'Mystery', nov2026)).toBe(true);
+it('ignores a malformed date', () => {
+    expect(isUpcomingQuarter('not a date', nov2026)).toBe(false);
 });
 
 describe('getTermMismatch', () => {
