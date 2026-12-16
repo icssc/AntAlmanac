@@ -91,16 +91,17 @@ async function startDatabase() {
 }
 
 async function migrateDatabases() {
-    const { DB_URL } = readEnv(APP_ENV);
+    const { DB_URL, PLANNER_DATABASE_URL } = readEnv(APP_ENV);
 
-    if (DB_URL && DB_URL.includes("localhost:5432")) {
+    if (DB_URL?.includes('localhost:5432')) {
         await run('pnpm sched:db:migrate', 'Scheduler migrations failed.');
-        await run('pnpm plan:db:migrate', 'Planner migrations failed.');
-    
-        return 'Scheduler and Planner schemas are up to date.';
-    } else {
-        return 'Skipping migrations on non-local DB.';
     }
+
+    if (PLANNER_DATABASE_URL?.includes('localhost:5432')) {
+        await run('pnpm plan:db:migrate', 'Planner migrations failed.');
+    }
+
+    return 'Scheduler and Planner schemas are up to date.';
 }
 
 async function checkApiKey() {
