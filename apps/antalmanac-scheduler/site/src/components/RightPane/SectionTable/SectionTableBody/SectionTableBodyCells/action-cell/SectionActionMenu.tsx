@@ -68,13 +68,16 @@ export const SectionActionMenu = memo(function SectionActionMenu({
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'left' }}
             >
-                {!readonly &&
-                    scheduleNames.map((name, index) => (
+                {!readonly && [
+                    ...scheduleNames.map((name, index) => (
                         <MenuItem key={index} onClick={() => handleAddToSchedule(index)}>
                             Add to {name}
                         </MenuItem>
-                    ))}
-                {!readonly && <MenuItem onClick={handleAddToAll}>Add to All Schedules</MenuItem>}
+                    )),
+                    <MenuItem key="add-to-all" onClick={handleAddToAll}>
+                        Add to All Schedules
+                    </MenuItem>,
+                ]}
                 <MenuItem onClick={handleCopyLink}>Copy Course Link</MenuItem>
             </Menu>
         </>
