@@ -2,9 +2,9 @@ import ChristmasLogo from '$assets/christmas-logo.png';
 import DefaultLogo from '$assets/default-logo.svg';
 import HalloweenLogo from '$assets/halloween-logo.png';
 import ThanksgivingLogo from '$assets/thanksgiving-logo.png';
-import { IRVINE_TIME_ZONE } from '$lib/dateTimeHelpers';
+import { IRVINE_TIME_ZONE, toIrvineTime } from '$lib/dateTimeHelpers';
 import { endOfDay, isWithinInterval, parse } from 'date-fns';
-import { fromZonedTime, toZonedTime } from 'date-fns-tz';
+import { fromZonedTime } from 'date-fns-tz';
 import Image, { type StaticImageData } from 'next/image';
 
 type Logo = {
@@ -50,7 +50,7 @@ const seasonalLogos: SeasonalLogo[] = [
 
 function getCurrentLogo(): Logo {
     const currentDate = new Date();
-    const referenceDate = toZonedTime(currentDate, IRVINE_TIME_ZONE);
+    const referenceDate = toIrvineTime(currentDate);
 
     return (
         seasonalLogos.find(({ startDate, endDate }) =>

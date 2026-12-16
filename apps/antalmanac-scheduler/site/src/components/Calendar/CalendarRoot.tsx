@@ -11,6 +11,7 @@ import { type CalendarEvent, type SkeletonEvent, isCourseEvent, isSkeletonEvent 
 import { EmptyState } from '$components/EmptyState';
 import { useIsMobile } from '$hooks/useIsMobile';
 import { useSectionThemeAssignments } from '$hooks/useSectionThemeAssignments';
+import { toIrvineTime } from '$lib/dateTimeHelpers';
 import { removeLocalStorageSkeletonBlueprint, setLocalStorageSkeletonBlueprint } from '$lib/localStorage';
 import { applyThemeToCalendarEvents } from '$lib/sectionThemes';
 import { TAB_HREF } from '$lib/tabs/tabs';
@@ -238,7 +239,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
     );
 
     const getNow = useCallback(() => {
-        const now = new Date();
+        const now = toIrvineTime(new Date());
 
         if (showFinalsSchedule) {
             return now;
