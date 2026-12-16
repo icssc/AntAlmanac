@@ -173,10 +173,11 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
 
     const eventStyleGetter = useCallback(
         (event: CalendarEvent | SkeletonEvent) => {
-            const visibility: VisibilityState = isCourseEvent(event)
-                ? (visibilityMap[currentScheduleId]?.[scheduleSectionKey(event.term, event.sectionCode)] ??
-                  VisibilityState.Visible)
-                : VisibilityState.Visible;
+            const visibility: VisibilityState =
+                isCourseEvent(event) && scheduleSource.appliesCourseVisibility
+                    ? (visibilityMap[currentScheduleId]?.[scheduleSectionKey(event.term, event.sectionCode)] ??
+                      VisibilityState.Visible)
+                    : VisibilityState.Visible;
 
             const style =
                 visibility === VisibilityState.Outlined
@@ -202,7 +203,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
 
             return isSkeletonEvent(event) ? { style, className: 'calendar-loading-event' } : { style };
         },
-        [currentScheduleId, theme, visibilityMap]
+        [currentScheduleId, theme, visibilityMap, scheduleSource.appliesCourseVisibility]
     );
 
     const colorContrastSufficient = (bg: string) => {
