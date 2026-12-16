@@ -88,7 +88,7 @@ export function SelectSchedulePopover() {
 
         syncFromSource();
 
-        return scheduleSource.subscribe(syncFromSource);
+        return scheduleSource.subscribe(syncFromSource, ['currentScheduleIndexChange', 'scheduleNamesChange']);
     }, [scheduleSource]);
 
     const scheduleMappingToUse = fallbackMode ? fallbackScheduleMapping : scheduleMapping;

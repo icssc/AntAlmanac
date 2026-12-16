@@ -45,7 +45,7 @@ export interface ScheduleViewSource {
     /**
      * Subscribe to changes in this source. Returns an unsubscribe function.
      *
-     * Pass `events` to avoid unneeded work: e.g. `scheduleNotesChange` fires on every keystroke in the notes box.
+     * Pass `events` to avoid unneeded work.
      */
     subscribe(onChange: () => void, events?: readonly ScheduleViewEvent[]): () => void;
 }
