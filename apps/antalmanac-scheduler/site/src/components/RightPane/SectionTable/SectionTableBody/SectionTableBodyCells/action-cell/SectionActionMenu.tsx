@@ -1,5 +1,6 @@
 import { addCourse } from '$actions/AppStoreActions';
 import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
+import { TAB_HREF } from '$lib/tabs/tabs';
 import AppStore from '$stores/AppStore';
 import { openSnackbar } from '$stores/SnackbarStore';
 import { MoreHoriz } from '@mui/icons-material';
@@ -43,7 +44,8 @@ export const SectionActionMenu = memo(function SectionActionMenu({
     }, [section, course, handleClose]);
 
     const handleCopyLink = useCallback(() => {
-        const url = new URL(window.location.href);
+        // Always link to the search tab, even when copied from another tab such as Added.
+        const url = new URL(TAB_HREF.search, window.location.origin);
         const params = new URLSearchParams();
         params.set('sectionCode', section.sectionCode);
         url.search = params.toString();
