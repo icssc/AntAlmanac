@@ -1,10 +1,9 @@
+import { IRVINE_TIME_ZONE } from '$lib/dateTimeHelpers';
 import { type AATerm, QuarterSchema } from '@packages/antalmanac-types';
 import type { Quarter, Year } from '@packages/anteater-api/types';
 import { addDays, addWeeks, differenceInWeeks, set, setDay } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz';
 import { z } from 'zod';
-
-const PACIFIC_TIME_ZONE = 'America/Los_Angeles';
 
 export const termSchema = z
     .object({
@@ -80,7 +79,7 @@ export function getTermEnrollmentDropDeadline(term: AATerm) {
         ? set(addDays(friday, 1), { hours: 0, minutes: 0, seconds: 0, milliseconds: 0 })
         : set(friday, { hours: 17, minutes: 0, seconds: 0, milliseconds: 0 });
 
-    return fromZonedTime(dropDeadline, PACIFIC_TIME_ZONE);
+    return fromZonedTime(dropDeadline, IRVINE_TIME_ZONE);
 }
 
 /**

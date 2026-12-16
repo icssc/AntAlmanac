@@ -2,6 +2,7 @@ import ChristmasLogo from '$assets/christmas-logo.png';
 import DefaultLogo from '$assets/default-logo.svg';
 import HalloweenLogo from '$assets/halloween-logo.png';
 import ThanksgivingLogo from '$assets/thanksgiving-logo.png';
+import { IRVINE_TIME_ZONE } from '$lib/dateTimeHelpers';
 import { endOfDay, isWithinInterval, parse } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz';
 import Image, { type StaticImageData } from 'next/image';
@@ -46,9 +47,6 @@ const seasonalLogos: SeasonalLogo[] = [
         attribution: 'Thanks Aejin for designing this seasonal logo!',
     },
 ];
-
-// server and browser may be in different timezones, pin to Irvine time
-const IRVINE_TIME_ZONE = 'America/Los_Angeles';
 
 function getCurrentLogo(): Logo {
     const currentDate = new Date();
