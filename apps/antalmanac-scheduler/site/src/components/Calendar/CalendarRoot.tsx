@@ -65,9 +65,7 @@ interface CalendarGridProps {
 export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => {
     const router = useRouter();
     const scheduleSource = useScheduleViewSource();
-    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() =>
-        scheduleSource.getCurrentCourses()
-    );
+    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() => scheduleSource.getCurrentCourses());
     const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
         scheduleSource.getCurrentCustomEvents()
     );
