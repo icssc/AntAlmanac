@@ -53,11 +53,6 @@ const CALENDAR_COMPONENTS: Components<CalendarEvent, object> = {
 const CALENDAR_MAX_DATE = new Date(2018, 0, 1, 23);
 const noop = () => {};
 
-const isWeekend = (date: Date) => {
-    const day = date.getDay();
-    return day === 0 || day === 6;
-};
-
 interface CalendarGridProps {
     showFinalsSchedule: boolean;
 }
@@ -237,22 +232,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         ]
     );
 
-    const getNow = useCallback(() => {
-        const now = new Date();
-
-        if (showFinalsSchedule) {
-            return now;
-        }
-        
-        // A date outside the displayed week matches no column, hiding the current-day highlight on an empty schedule.
-        if (showEmptyState) {
-            return new Date(0);
-        }
-
-        return new Date(2018, 0, now.getDay(), now.getHours(), now.getMinutes(), now.getSeconds());
-    }, [showFinalsSchedule, showEmptyState]);
-
-    const hasWeekendCourse = events.some((event) => isWeekend(event.start));
+    const hasWeekendCourse = events.some((event) => event.start.getDay() === 0 || event.start.getDay() === 6);
     const calendarTimeFormat = isMilitaryTime ? 'HH:mm' : 'h:mm a';
     const calendarGutterTimeFormat = isMilitaryTime ? 'HH:mm' : 'h a';
 
@@ -270,10 +250,9 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         showFinalsSchedule &&
         [...finalsEventsInCalendar, hoveredCalendarizedFinal]
             .filter(Boolean)
-            .some((event) => event != null && isWeekend(event.start));
+            .some((event) => event != null && [0, 6].includes(event.start.getDay()));
 
-    const isWeekendToday = isWeekend(getNow());
-    const shouldShowWeekView = showFinalsSchedule ? hasWeekendFinals : hasWeekendCourse || isWeekendToday;
+    const shouldShowWeekView = showFinalsSchedule ? hasWeekendFinals : hasWeekendCourse;
     const calendarView = shouldShowWeekView ? Views.WEEK : Views.WORK_WEEK;
 
     const finalsDateFormat = isMobile ? 'M/dd' : 'eee M/dd';
@@ -387,7 +366,6 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     scrollToTime={startTime}
                     events={events}
                     eventPropGetter={eventStyleGetter}
-                    getNow={getNow}
                     showMultiDayTimes={false}
                     components={CALENDAR_COMPONENTS}
                 />
