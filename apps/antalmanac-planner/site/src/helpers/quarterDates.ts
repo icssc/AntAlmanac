@@ -19,7 +19,8 @@ function parseDay(day: string): Date | null {
 
 /**
  * Whether a quarter has not started yet, given its official first day of instruction (YYYY-MM-DD): undefined while
- * that is still loading (treated as not upcoming), or null when its calendar isn't published yet (so it's upcoming).
+ * that is loading or if it couldn't be loaded (treated as not upcoming), or null when its calendar isn't published
+ * yet (so it's upcoming).
  */
 export function isUpcomingQuarter(instructionStart: string | null | undefined, now: Date = new Date()): boolean {
     if (instructionStart === undefined) return false;

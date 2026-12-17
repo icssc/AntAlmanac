@@ -10,11 +10,11 @@ const SaveButton: FC = () => {
     const { handler: saveRoadmap } = useSaveRoadmap();
     const roadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
     const saveInProgress = useAppSelector((state) => state.roadmap.saveInProgress);
-    const snapshotPending = useAppSelector((state) => state.roadmap.snapshotPending);
+    const roadmapReadOnly = useAppSelector((state) => state.roadmap.roadmapReadOnly);
     const customCoursesLoaded = useAppSelector((state) => state.customCourses.customCoursesLoaded);
     const isLoggedIn = useIsLoggedIn();
 
-    const saveDisabled = roadmapLoading || snapshotPending || (isLoggedIn && !customCoursesLoaded) || saveInProgress;
+    const saveDisabled = roadmapLoading || roadmapReadOnly || (isLoggedIn && !customCoursesLoaded) || saveInProgress;
 
     const handleSave = useCallback(() => {
         if (saveDisabled) return;

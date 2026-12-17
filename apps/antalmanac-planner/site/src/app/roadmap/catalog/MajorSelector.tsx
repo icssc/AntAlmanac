@@ -14,6 +14,10 @@ import {
     setMajorList,
     MajorWithSpecialization,
     setMajorCatalogYear,
+    setMajorFallbackCatalogYear,
+    setMajorSpecs,
+    setRequirements,
+    setSpecialization,
 } from '../../../store/slices/courseRequirementsSlice';
 import trpc from '../../../trpc';
 import MajorCourseList from './MajorCourseList';
@@ -41,12 +45,14 @@ const MajorSelector: FC = () => {
     const userKey = useAppSelector((state) => state.user.user?.email);
     const hasFetchedSelectedMajors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
-    const snapshotMajorIds = useRef(new Set<string>());
-    // So a slower server response can't overwrite the user's own changes
-    const editedByUser = useRef(false);
+    // Catalog year of each major shown from the snapshot, to compare against the server's
+    const snapshotMajorYears = useRef(new Map<string, string | null>());
     const [savedMajors, setSavedMajors] = useState<SavedMajorProgram[]>([]);
 
     const [majorsLoading, setMajorsLoading] = useState(false);
+    // Saving replaces the whole selection, so editing a snapshot could drop majors added elsewhere
+    const [savedSelectionLoaded, setSavedSelectionLoaded] = useState(false);
+    const selectionPending = isLoggedIn && !savedSelectionLoaded;
 
     const dispatch = useAppDispatch();
 
@@ -70,7 +76,6 @@ const MajorSelector: FC = () => {
     const saveMajors = useCallback(
         (majorsToSave: MajorWithSpecialization[]) => {
             if (!isLoggedIn) return;
-            editedByUser.current = true;
             const majors: SavedMajorProgram[] = majorsToSave.map((m) => ({
                 majorId: m.major.id,
                 specializationId: m.selectedSpec?.id,
@@ -148,9 +153,9 @@ const MajorSelector: FC = () => {
         if (!snapshot) return;
         for (const major of snapshot.majors) {
             dispatch(addMajor(major));
-            const saved = snapshot.saved.find((s) => s.majorId === major.id);
-            dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear: saved?.catalogYear ?? null }));
-            snapshotMajorIds.current.add(major.id);
+            const catalogYear = snapshot.saved.find((s) => s.majorId === major.id)?.catalogYear ?? null;
+            dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear }));
+            snapshotMajorYears.current.set(major.id, catalogYear);
         }
         setSavedMajors(snapshot.saved);
     }, [dispatch, isLoggedIn, userKey]);
@@ -165,25 +170,29 @@ const MajorSelector: FC = () => {
         trpc.programs.getSavedMajors
             .query()
             .then((savedMajors) => {
-                if (editedByUser.current) return;
                 const serverMajors: MajorProgram[] = [];
                 for (const savedMajor of savedMajors) {
                     const foundMajor = majors.find((m) => m.id === savedMajor.majorId);
                     if (!foundMajor) continue;
                     serverMajors.push(foundMajor);
+                    const majorId = foundMajor.id;
+                    const catalogYear = savedMajor.catalogYear ?? null;
+                    const snapshotYear = snapshotMajorYears.current.get(majorId);
+                    if (snapshotYear !== undefined && snapshotYear !== catalogYear) {
+                        // The snapshot's specializations and requirements are for another year; reload them
+                        dispatch(setRequirements({ majorId, requirements: [] }));
+                        dispatch(setMajorSpecs({ majorId, specializations: [] }));
+                        dispatch(setSpecialization({ majorId, specialization: null }));
+                        dispatch(setMajorFallbackCatalogYear({ majorId, fallbackCatalogYear: null }));
+                    }
                     dispatch(addMajor(foundMajor));
-                    dispatch(
-                        setMajorCatalogYear({
-                            majorId: savedMajor.majorId,
-                            catalogYear: savedMajor.catalogYear ?? null,
-                        })
-                    );
+                    dispatch(setMajorCatalogYear({ majorId, catalogYear }));
                 }
                 // Drop snapshot majors the server no longer has (e.g. changed on another device)
-                for (const id of snapshotMajorIds.current) {
+                for (const id of snapshotMajorYears.current.keys()) {
                     if (!serverMajors.some((m) => m.id === id)) dispatch(removeMajor(id));
                 }
-                snapshotMajorIds.current.clear();
+                snapshotMajorYears.current.clear();
                 setSavedMajors(savedMajors);
                 if (userKey)
                     writeUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, {
@@ -193,6 +202,7 @@ const MajorSelector: FC = () => {
             })
             .finally(() => {
                 setMajorsLoading(false);
+                setSavedSelectionLoaded(true);
             });
     }, [dispatch, majors, isLoggedIn, userKey]);
 
@@ -219,8 +229,8 @@ const MajorSelector: FC = () => {
                 getOptionKey={(option) => option.value.id}
                 isOptionEqualToValue={(option, value) => option.value.id === value.value.id}
                 filterOptions={filterMajorOptions}
-                loading={majorsLoading}
-                disabled={majorsLoading}
+                loading={majorsLoading || selectionPending}
+                disabled={majorsLoading || selectionPending}
                 disableClearable
                 className="major-select"
                 renderInput={(params) => (
@@ -239,6 +249,7 @@ const MajorSelector: FC = () => {
                     selectedSpecId={savedMajors.find((major) => major.majorId === data.major.id)?.specializationId}
                     onSpecializationChange={handleSpecializationChange}
                     onCatalogYearChange={handleCatalogYearChange}
+                    disabled={selectionPending}
                 />
             ))}
         </>

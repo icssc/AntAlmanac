@@ -14,6 +14,8 @@ import {
     setMinorList,
     MinorRequirements,
     setMinorCatalogYear,
+    setMinorFallbackCatalogYear,
+    setMinorRequirements,
 } from '../../../store/slices/courseRequirementsSlice';
 import trpc from '../../../trpc';
 import MinorCourseList from './MinorCourseList';
@@ -46,11 +48,13 @@ const MinorSelector: FC = () => {
     const userKey = useAppSelector((state) => state.user.user?.email);
     const hasFetchedSelectedMinors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
-    const snapshotMinorIds = useRef(new Set<string>());
-    // So a slower server response can't overwrite the user's own changes
-    const editedByUser = useRef(false);
+    // Catalog year of each minor shown from the snapshot, to compare against the server's
+    const snapshotMinorYears = useRef(new Map<string, string | null>());
 
     const [minorsLoading, setMinorsLoading] = useState(false);
+    // Saving replaces the whole selection, so editing a snapshot could drop minors added elsewhere
+    const [savedSelectionLoaded, setSavedSelectionLoaded] = useState(false);
+    const selectionPending = isLoggedIn && !savedSelectionLoaded;
 
     const dispatch = useAppDispatch();
 
@@ -74,7 +78,6 @@ const MinorSelector: FC = () => {
     const saveMinors = useCallback(
         (minorsToSave: MinorRequirements[]) => {
             if (!isLoggedIn) return;
-            editedByUser.current = true;
             const minors: SavedMinorProgram[] = minorsToSave.map((m) => ({
                 id: m.minor.id,
                 name: m.minor.name,
@@ -130,9 +133,9 @@ const MinorSelector: FC = () => {
         if (!snapshot) return;
         for (const minor of snapshot.minors) {
             dispatch(addMinor(minor));
-            const saved = snapshot.saved.find((s) => s.id === minor.id);
-            dispatch(setMinorCatalogYear({ minorId: minor.id, catalogYear: saved?.catalogYear ?? null }));
-            snapshotMinorIds.current.add(minor.id);
+            const catalogYear = snapshot.saved.find((s) => s.id === minor.id)?.catalogYear ?? null;
+            dispatch(setMinorCatalogYear({ minorId: minor.id, catalogYear }));
+            snapshotMinorYears.current.set(minor.id, catalogYear);
         }
     }, [dispatch, isLoggedIn, userKey]);
 
@@ -146,22 +149,27 @@ const MinorSelector: FC = () => {
         trpc.programs.getSavedMinors
             .query()
             .then((savedMinors) => {
-                if (editedByUser.current) return;
                 const serverMinors: MinorProgram[] = [];
                 for (const savedMinor of savedMinors) {
                     const foundMinor = minors.find((m) => m.id === savedMinor.id);
                     if (!foundMinor) continue;
                     serverMinors.push(foundMinor);
+                    const minorId = foundMinor.id;
+                    const catalogYear = savedMinor.catalogYear ?? null;
+                    const snapshotYear = snapshotMinorYears.current.get(minorId);
+                    if (snapshotYear !== undefined && snapshotYear !== catalogYear) {
+                        // The snapshot's requirements are for another year; reload them
+                        dispatch(setMinorRequirements({ minorId, requirements: [] }));
+                        dispatch(setMinorFallbackCatalogYear({ minorId, fallbackCatalogYear: null }));
+                    }
                     dispatch(addMinor(foundMinor));
-                    dispatch(
-                        setMinorCatalogYear({ minorId: savedMinor.id, catalogYear: savedMinor.catalogYear ?? null })
-                    );
+                    dispatch(setMinorCatalogYear({ minorId, catalogYear }));
                 }
                 // Drop snapshot minors the server no longer has
-                for (const id of snapshotMinorIds.current) {
+                for (const id of snapshotMinorYears.current.keys()) {
                     if (!serverMinors.some((m) => m.id === id)) dispatch(removeMinor(id));
                 }
-                snapshotMinorIds.current.clear();
+                snapshotMinorYears.current.clear();
                 if (userKey) {
                     writeUserSnapshot<MinorsSnapshot>(minorsSnapshotName, userKey, {
                         minors: serverMinors,
@@ -171,6 +179,7 @@ const MinorSelector: FC = () => {
             })
             .finally(() => {
                 setMinorsLoading(false);
+                setSavedSelectionLoaded(true);
             });
     }, [dispatch, minors, isLoggedIn, userKey]);
 
@@ -197,8 +206,8 @@ const MinorSelector: FC = () => {
                 getOptionKey={(option) => option.value.id}
                 isOptionEqualToValue={(option, value) => option.value.id === value.value.id}
                 filterOptions={filterMinorOptions}
-                loading={minorsLoading}
-                disabled={minorsLoading}
+                loading={minorsLoading || selectionPending}
+                disabled={minorsLoading || selectionPending}
                 disableClearable
                 className="minor-select"
                 renderInput={(params) => (
@@ -211,7 +220,12 @@ const MinorSelector: FC = () => {
                 )}
             />
             {selectedMinors.map((data) => (
-                <MinorCourseList key={data.minor.id} minorReqs={data} onCatalogYearChange={handleCatalogYearChange} />
+                <MinorCourseList
+                    key={data.minor.id}
+                    minorReqs={data}
+                    onCatalogYearChange={handleCatalogYearChange}
+                    disabled={selectionPending}
+                />
             ))}
         </>
     );

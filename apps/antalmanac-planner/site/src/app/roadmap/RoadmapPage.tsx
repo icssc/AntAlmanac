@@ -28,7 +28,7 @@ const RoadmapPage: FC = () => {
 
     const roadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
     const saveInProgress = useAppSelector((state) => state.roadmap.saveInProgress);
-    const snapshotPending = useAppSelector((state) => state.roadmap.snapshotPending);
+    const roadmapReadOnly = useAppSelector((state) => state.roadmap.roadmapReadOnly);
     const currentRevisionIndex = useAppSelector((state) => state.roadmap.currentRevisionIndex);
     const savedRevisionIndex = useAppSelector((state) => state.roadmap.savedRevisionIndex);
     const autosaveEnabled = useAppSelector((state) => state.user.autosaveEnabled);
@@ -38,7 +38,7 @@ const RoadmapPage: FC = () => {
         if (
             !autosaveEnabled ||
             roadmapLoading ||
-            snapshotPending ||
+            roadmapReadOnly ||
             saveInProgress ||
             currentRevisionIndex === savedRevisionIndex
         )
@@ -50,7 +50,7 @@ const RoadmapPage: FC = () => {
         currentRevisionIndex,
         savedRevisionIndex,
         roadmapLoading,
-        snapshotPending,
+        roadmapReadOnly,
         saveInProgress,
         saveRoadmap,
     ]);

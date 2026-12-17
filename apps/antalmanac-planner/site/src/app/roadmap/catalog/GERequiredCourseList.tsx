@@ -27,6 +27,7 @@ const CHCRequirements: FC = () => {
     const currentPlan = plans[planIndex];
     const selection = currentPlan.chc || '';
     const requirements = useAppSelector((state) => state.courseRequirements.chcRequirements);
+    const roadmapReadOnly = useAppSelector((state) => state.roadmap.roadmapReadOnly);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
@@ -54,6 +55,7 @@ const CHCRequirements: FC = () => {
     }, [dispatch, selection, requirements.length]);
 
     const handleSelectionChange = (newSelection: ChcTrackSelection) => {
+        if (roadmapReadOnly) return;
         dispatch(setCHCSelection({ plannerId: currentPlan.id, chc: newSelection }));
         if (currentPlan.id > 0) {
             trpc.programs.saveCHCSelection.mutate({ plannerId: currentPlan.id, chc: newSelection });
@@ -68,6 +70,7 @@ const CHCRequirements: FC = () => {
             <Select
                 fullWidth
                 displayEmpty
+                disabled={roadmapReadOnly}
                 value={selection}
                 onChange={(event) => handleSelectionChange(event.target.value as ChcTrackSelection)}
                 sx={{ marginBottom: '12px' }}

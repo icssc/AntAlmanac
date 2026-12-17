@@ -1,7 +1,7 @@
 import './MajorCourseList.scss';
 import { Autocomplete, Collapse, TextField } from '@mui/material';
 import { MajorSpecialization } from '@peterportal/types';
-import { FC, useCallback, useEffect, useState, useMemo } from 'react';
+import { FC, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 
 import ClickableDiv from '../../../component/ClickableDiv/ClickableDiv';
 import { ExpandMore } from '../../../component/ExpandMore/ExpandMore';
@@ -64,6 +64,7 @@ interface MajorCourseListProps {
     onSpecializationChange: (majorId: string, spec: MajorSpecialization | null) => void;
     selectedSpecId?: string;
     onCatalogYearChange: (majorId: string, catalogYear: string | null) => void;
+    disabled?: boolean;
 }
 
 const MajorCourseList: FC<MajorCourseListProps> = ({
@@ -71,6 +72,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
     onSpecializationChange,
     selectedSpecId,
     onCatalogYearChange,
+    disabled = false,
 }) => {
     const storeKeyPrefix = `major-${majorWithSpec.major.id}`;
     const [specsLoading, setSpecsLoading] = useState(false);
@@ -91,17 +93,22 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
 
     const dispatch = useAppDispatch();
     const { defaultCatalogYear } = getCatalogYearDefaults();
+    // Responses for any other catalog year are stale and ignored
+    const currentCatalogYear = useRef(majorWithSpec.catalogYear ?? defaultCatalogYear);
+    currentCatalogYear.current = majorWithSpec.catalogYear ?? defaultCatalogYear;
 
     const loadSpecs = useCallback(
         async (catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear) => {
             setSpecsLoading(true);
+            const isCurrent = () => currentCatalogYear.current === catalogYear;
             try {
                 const specs = await getMajorSpecializations(major.id, catalogYear);
+                if (!isCurrent()) return;
                 specs.forEach((s) => (s.name = normalizeMajorName(s)));
                 specs.sort((a, b) => a.name.localeCompare(b.name));
                 dispatch(setMajorSpecs({ majorId: major.id, specializations: specs }));
             } finally {
-                setSpecsLoading(false);
+                if (isCurrent()) setSpecsLoading(false);
             }
         },
         [defaultCatalogYear, dispatch, major.id, majorWithSpec.catalogYear]
@@ -113,8 +120,10 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             setResultsLoading(true);
             dispatch(setMajorFallbackCatalogYear({ majorId, fallbackCatalogYear: null })); // reset fallback year on each fetch
 
+            const isCurrent = () => currentCatalogYear.current === effectiveCatalogYear;
             try {
                 const result = await getCoursesForMajor(majorId, specId, effectiveCatalogYear);
+                if (!isCurrent()) return;
                 const { requirements, schoolRequirementCount, catalogYear: returnedYear } = result;
 
                 // If API resolved to a different year than requested, set fallback
@@ -123,10 +132,11 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                 }
 
                 const specRequirements = await getCoursesForSpecialization(specId, effectiveCatalogYear);
+                if (!isCurrent()) return;
                 requirements.push(...specRequirements);
                 dispatch(setRequirements({ majorId, requirements, schoolRequirementCount }));
             } finally {
-                setResultsLoading(false);
+                if (isCurrent()) setResultsLoading(false);
             }
         },
         [dispatch, defaultCatalogYear]
@@ -140,7 +150,9 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
         if (!selectedSpecId && !selectedSpec?.id) return;
         if (selectedSpecId === selectedSpec?.id) return;
 
-        const specs = await getMajorSpecializations(major.id, majorWithSpec.catalogYear ?? defaultCatalogYear);
+        const catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear;
+        const specs = await getMajorSpecializations(major.id, catalogYear);
+        if (currentCatalogYear.current !== catalogYear) return;
         const foundSpec = specs.find((s) => s.id === selectedSpecId);
 
         if (foundSpec) {
@@ -198,6 +210,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             if (newCatalogYear === majorWithSpec.catalogYear) return;
 
             setResultsLoading(true);
+            currentCatalogYear.current = newCatalogYear;
             onCatalogYearChange(major.id, newCatalogYear);
             dispatch(setRequirements({ majorId: major.id, requirements: [] }));
             dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear: newCatalogYear }));
@@ -221,7 +234,12 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                 <ExpandMore className="expand-requirements" expanded={open} onClick={toggleExpand} />
             </ClickableDiv>
             <Collapse in={open} unmountOnExit>
-                <CatalogYears catalogYear={majorWithSpec.catalogYear} tab="major" onChange={handleCatalogYearChange} />
+                <CatalogYears
+                    catalogYear={majorWithSpec.catalogYear}
+                    tab="major"
+                    onChange={handleCatalogYearChange}
+                    disabled={disabled}
+                />
                 {fallbackCatalogYear && !resultsLoading && (
                     <CatalogYearWarning fallback={fallbackCatalogYear} catalogYear={majorWithSpec.catalogYear} />
                 )}
@@ -236,7 +254,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                         onChange={(_event, option) => handleSpecializationChange(option)}
                         getOptionLabel={(option) => option.label}
                         isOptionEqualToValue={(option, value) => option.value.id === value.value.id}
-                        disabled={specsLoading}
+                        disabled={specsLoading || disabled}
                         loading={specsLoading}
                         renderInput={(params) => (
                             <TextField

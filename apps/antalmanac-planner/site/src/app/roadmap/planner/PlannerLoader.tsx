@@ -32,7 +32,7 @@ import {
     setInvalidCourses,
     setRoadmapLoadFailed,
     setRoadmapLoading,
-    setSnapshotPending,
+    setRoadmapReadOnly,
     setToastMsg,
     setToastSeverity,
     setShowToast,
@@ -118,7 +118,6 @@ const PlannerLoader: FC = () => {
                 JSON.stringify(snapshot.planners) === JSON.stringify(roadmap.planners) &&
                 snapshot.currentPlanIndex === roadmap.currentPlanIndex;
             if (snapshotAccurate) {
-                dispatch(setSnapshotPending(false));
                 dispatch(setRoadmapLoading(false));
                 return;
             }
@@ -130,7 +129,6 @@ const PlannerLoader: FC = () => {
                     currentPlanIndex: getPlanIndexFromQuery(plans) ?? roadmap.currentPlanIndex ?? 0,
                 })
             );
-            dispatch(setSnapshotPending(false));
             dispatch(setRoadmapLoading(false));
         },
         [dispatch, getPlanIndexFromQuery]
@@ -206,15 +204,17 @@ const PlannerLoader: FC = () => {
         const snapshot = isLoggedIn && userKey ? readRoadmapSnapshot(userKey) : null;
         if (snapshot) {
             prefetchPlannerCourses(snapshot.planners);
-            expandAllPlanners(snapshot.planners).then((plans) => {
-                if (serverRoadmapReceived.current) return;
-                const timestamp = new Date(snapshot.timestamp ?? Date.now()).getTime();
-                const currentPlanIndex = getPlanIndexFromQuery(plans) ?? snapshot.currentPlanIndex ?? 0;
-                paintedSnapshot.current = snapshot;
-                dispatch(setInitialPlannerData({ plans, timestamp, currentPlanIndex }));
-                dispatch(setSnapshotPending(true));
-                dispatch(setRoadmapLoading(false));
-            });
+            expandAllPlanners(snapshot.planners)
+                .then((plans) => {
+                    if (serverRoadmapReceived.current) return;
+                    const timestamp = new Date(snapshot.timestamp ?? Date.now()).getTime();
+                    const currentPlanIndex = getPlanIndexFromQuery(plans) ?? snapshot.currentPlanIndex ?? 0;
+                    paintedSnapshot.current = snapshot;
+                    dispatch(setInitialPlannerData({ plans, timestamp, currentPlanIndex }));
+                    dispatch(setRoadmapLoading(false));
+                })
+                // The snapshot is only a head start; the server copy still loads without it
+                .catch(() => undefined);
         }
 
         fetchRoadmap();
@@ -229,19 +229,38 @@ const PlannerLoader: FC = () => {
         fetchRoadmap,
     ]);
 
-    // Retry when the user asks to after a failed load
+    const showRoadmap = useCallback(() => {
+        if (!initialLocalRoadmap) return;
+        populateExistingRoadmap(initialAccountRoadmap ?? initialLocalRoadmap)
+            .then(() => {
+                setRoadmapLoaded(true);
+                // Guests have nothing to sync, so they can edit right away
+                if (!isLoggedIn) dispatch(setRoadmapReadOnly(false));
+            })
+            .catch(() => dispatch(setRoadmapLoadFailed(true)));
+    }, [dispatch, populateExistingRoadmap, initialAccountRoadmap, initialLocalRoadmap, isLoggedIn]);
+
+    // Retry whichever step failed when the user asks to
     const handledLoadAttempt = useRef(0);
     useEffect(() => {
         if (roadmapLoadAttempt === handledLoadAttempt.current) return;
         handledLoadAttempt.current = roadmapLoadAttempt;
         if (!serverRoadmapReceived.current) fetchRoadmap();
-    }, [roadmapLoadAttempt, fetchRoadmap]);
+        else if (!roadmapLoaded) showRoadmap();
+    }, [roadmapLoadAttempt, fetchRoadmap, showRoadmap, roadmapLoaded]);
 
     // Transfers only affect validation, so don't wait for them to render the roadmap
+    const roadmapShown = useRef(false);
     useEffect(() => {
-        if (!initialLocalRoadmap || roadmapLoaded) return;
-        populateExistingRoadmap(initialAccountRoadmap ?? initialLocalRoadmap).then(() => setRoadmapLoaded(true));
-    }, [populateExistingRoadmap, initialAccountRoadmap, initialLocalRoadmap, roadmapLoaded]);
+        if (!initialLocalRoadmap || roadmapShown.current) return;
+        roadmapShown.current = true;
+        showRoadmap();
+    }, [initialLocalRoadmap, showRoadmap]);
+
+    // Logged-in users can edit once the local and account roadmaps have been reconciled
+    const finishSync = useCallback(() => {
+        dispatch(setRoadmapReadOnly(false));
+    }, [dispatch]);
 
     // After roadmap and transfers loaded, do roadmap conflict resolution
     const conflictChecked = useRef(false);
@@ -266,16 +285,24 @@ const PlannerLoader: FC = () => {
                 new Date(initialLocalRoadmap.timestamp ?? 0) > new Date(initialAccountRoadmap?.timestamp ?? 0);
 
             // ignore local changes if account is newer
-            if (!isLocalNewer) return;
+            if (!isLocalNewer) {
+                finishSync();
+                return;
+            }
 
             // Logged in + roadmap does exist but is older => prompt
             if (initialAccountRoadmap) return setShowSyncModal(true);
 
             // Logged in + doesn't exist => update everything
-            saveRoadmapAndUpsertTransfers(initialLocalRoadmap.planners, null, initialLocalRoadmap.currentPlanIndex);
+            saveRoadmapAndUpsertTransfers(
+                initialLocalRoadmap.planners,
+                null,
+                initialLocalRoadmap.currentPlanIndex
+            ).finally(finishSync);
         }
     }, [
         saveRoadmapAndUpsertTransfers,
+        finishSync,
         isLoggedIn,
         userTransfersLoaded,
         initialAccountRoadmap,
@@ -307,8 +334,9 @@ const PlannerLoader: FC = () => {
         const roadmapWithIds = await loadRoadmap(true).then((res) => res.accountRoadmap!);
 
         // Update frontend state to show local data
-        populateExistingRoadmap(roadmapWithIds);
+        await populateExistingRoadmap(roadmapWithIds);
         setShowSyncModal(false);
+        finishSync();
     };
 
     const [accountLoading, setAccountLoading] = useState(false);
@@ -318,12 +346,19 @@ const PlannerLoader: FC = () => {
         if (!initialAccountRoadmap || !initialLocalRoadmap) return;
         await saveRoadmap(isLoggedIn, initialAccountRoadmap?.planners ?? null, initialAccountRoadmap?.planners ?? null);
         setShowSyncModal(false);
+        finishSync();
+    };
+
+    // Dismissing the dialog keeps the account roadmap that is already showing
+    const closeSyncModal = (open: boolean) => {
+        setShowSyncModal(open);
+        if (!open) finishSync();
     };
 
     return (
         <PlannerLoaderModal
             open={showSyncModal}
-            onClose={setShowSyncModal}
+            onClose={closeSyncModal}
             overrideLoading={overrideLoading}
             accountLoading={accountLoading}
             initialAccountRoadmap={initialAccountRoadmap}

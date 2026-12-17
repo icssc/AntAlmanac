@@ -19,7 +19,7 @@ import Year from './Year';
 const Planner: FC = () => {
     const currentPlanData = useAppSelector(selectYearPlans);
     const roadmapLoading = useAppSelector((state) => state.roadmap.roadmapLoading);
-    const snapshotPending = useAppSelector((state) => state.roadmap.snapshotPending);
+    const roadmapReadOnly = useAppSelector((state) => state.roadmap.roadmapReadOnly);
     const roadmapLoadFailed = useAppSelector((state) => state.roadmap.roadmapLoadFailed);
     const dispatch = useAppDispatch();
     const transferred = useTransferredCredits();
@@ -55,7 +55,7 @@ const Planner: FC = () => {
                         </Button>
                     }
                 >
-                    {snapshotPending
+                    {!roadmapLoading
                         ? "Couldn't load your roadmap, so this saved copy is read-only."
                         : "Couldn't load your roadmap."}
                 </Alert>
@@ -66,8 +66,8 @@ const Planner: FC = () => {
                 <section
                     className="years"
                     data-max-quarter-count={maxQuarterCount}
-                    aria-busy={snapshotPending}
-                    style={snapshotPending ? { pointerEvents: 'none' } : undefined}
+                    aria-busy={roadmapReadOnly}
+                    style={roadmapReadOnly ? { pointerEvents: 'none' } : undefined}
                 >
                     {currentPlanData.map((year, yearIndex) => {
                         return <Year key={yearIndex} yearIndex={yearIndex} data={year} />;
