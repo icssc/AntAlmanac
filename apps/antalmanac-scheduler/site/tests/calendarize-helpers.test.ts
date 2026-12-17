@@ -294,4 +294,9 @@ describe('calendarize-helpers', () => {
         const result = calendarizeCustomEvents(customEvents);
         expect(result).toStrictEqual(calendarizedCustomEvents);
     });
+
+    test('getCalendarDate', () => {
+        expect(getCalendarDate(1, 9, 30)).toEqual(new Date(2018, 0, 1, 9, 30));
+        expect(getCalendarDate(0)).toEqual(new Date(2017, 11, 31));
+    });
 });
