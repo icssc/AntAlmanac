@@ -93,22 +93,21 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
 
     const dispatch = useAppDispatch();
     const { defaultCatalogYear } = getCatalogYearDefaults();
-    // Responses for any other catalog year are stale and ignored
-    const currentCatalogYear = useRef(majorWithSpec.catalogYear ?? defaultCatalogYear);
-    currentCatalogYear.current = majorWithSpec.catalogYear ?? defaultCatalogYear;
+    const selectedCatalogYear = useRef(majorWithSpec.catalogYear ?? defaultCatalogYear);
+    selectedCatalogYear.current = majorWithSpec.catalogYear ?? defaultCatalogYear;
 
     const loadSpecs = useCallback(
         async (catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear) => {
             setSpecsLoading(true);
-            const isCurrent = () => currentCatalogYear.current === catalogYear;
+            const isStale = () => selectedCatalogYear.current !== catalogYear;
             try {
                 const specs = await getMajorSpecializations(major.id, catalogYear);
-                if (!isCurrent()) return;
+                if (isStale()) return;
                 specs.forEach((s) => (s.name = normalizeMajorName(s)));
                 specs.sort((a, b) => a.name.localeCompare(b.name));
                 dispatch(setMajorSpecs({ majorId: major.id, specializations: specs }));
             } finally {
-                if (isCurrent()) setSpecsLoading(false);
+                if (!isStale()) setSpecsLoading(false);
             }
         },
         [defaultCatalogYear, dispatch, major.id, majorWithSpec.catalogYear]
@@ -120,10 +119,10 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             setResultsLoading(true);
             dispatch(setMajorFallbackCatalogYear({ majorId, fallbackCatalogYear: null })); // reset fallback year on each fetch
 
-            const isCurrent = () => currentCatalogYear.current === effectiveCatalogYear;
+            const isStale = () => selectedCatalogYear.current !== effectiveCatalogYear;
             try {
                 const result = await getCoursesForMajor(majorId, specId, effectiveCatalogYear);
-                if (!isCurrent()) return;
+                if (isStale()) return;
                 const { requirements, schoolRequirementCount, catalogYear: returnedYear } = result;
 
                 // If API resolved to a different year than requested, set fallback
@@ -132,11 +131,11 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                 }
 
                 const specRequirements = await getCoursesForSpecialization(specId, effectiveCatalogYear);
-                if (!isCurrent()) return;
+                if (isStale()) return;
                 requirements.push(...specRequirements);
                 dispatch(setRequirements({ majorId, requirements, schoolRequirementCount }));
             } finally {
-                if (isCurrent()) setResultsLoading(false);
+                if (!isStale()) setResultsLoading(false);
             }
         },
         [dispatch, defaultCatalogYear]
@@ -152,7 +151,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
 
         const catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear;
         const specs = await getMajorSpecializations(major.id, catalogYear);
-        if (currentCatalogYear.current !== catalogYear) return;
+        if (selectedCatalogYear.current !== catalogYear) return;
         const foundSpec = specs.find((s) => s.id === selectedSpecId);
 
         if (foundSpec) {
@@ -210,7 +209,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             if (newCatalogYear === majorWithSpec.catalogYear) return;
 
             setResultsLoading(true);
-            currentCatalogYear.current = newCatalogYear;
+            selectedCatalogYear.current = newCatalogYear;
             onCatalogYearChange(major.id, newCatalogYear);
             dispatch(setRequirements({ majorId: major.id, requirements: [] }));
             dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear: newCatalogYear }));

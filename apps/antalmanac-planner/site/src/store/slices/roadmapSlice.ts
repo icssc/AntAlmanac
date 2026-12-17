@@ -88,11 +88,7 @@ export const roadmapSlice = createSlice({
         activeCourseDragSource: null as Omit<SetActiveCoursePayload, 'course'> | null,
         /** Whether the roadmap is loading */
         roadmapLoading: true,
-        /**
-         * User edits to plans (revisions, undo/redo, CHC, course placeholders) are ignored until the roadmap has loaded
-         * from the server and, for logged-in users, any conflict with the local roadmap is resolved (it may be showing
-         * the cached snapshot in the meantime). Custom card details from the server still apply.
-         */
+        /** Whether plan edits are ignored, until the roadmap has loaded and synced with the local copy */
         roadmapReadOnly: true,
         /** Whether the account roadmap request failed */
         roadmapLoadFailed: false,
@@ -252,7 +248,7 @@ export const roadmapSlice = createSlice({
             state.showAddCourse = action.payload;
         },
         setPlanIndex: (state, action: PayloadAction<number>) => {
-            // Clamp: callers may select a just-created plan whose creation was ignored (the roadmap was read-only)
+            // Clamp, since a plan created while read-only won't exist
             state.currentPlanIndex = Math.max(0, Math.min(action.payload, state.plans.length - 1));
         },
         setShowSavedCourses: (state, action: PayloadAction<boolean>) => {

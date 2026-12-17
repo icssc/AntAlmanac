@@ -13,11 +13,8 @@ import {
     removeMajor,
     setMajorList,
     MajorWithSpecialization,
+    resetMajorCatalogYear,
     setMajorCatalogYear,
-    setMajorFallbackCatalogYear,
-    setMajorSpecs,
-    setRequirements,
-    setSpecialization,
 } from '../../../store/slices/courseRequirementsSlice';
 import trpc from '../../../trpc';
 import MajorCourseList from './MajorCourseList';
@@ -45,12 +42,11 @@ const MajorSelector: FC = () => {
     const userKey = useAppSelector((state) => state.user.user?.email);
     const hasFetchedSelectedMajors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
-    // Catalog year of each major shown from the snapshot, to compare against the server's
-    const snapshotMajorYears = useRef(new Map<string, string | null>());
+    const snapshotMajorIds = useRef(new Set<string>());
     const [savedMajors, setSavedMajors] = useState<SavedMajorProgram[]>([]);
 
     const [majorsLoading, setMajorsLoading] = useState(false);
-    // Saving replaces the whole selection, so editing a snapshot could drop majors added elsewhere
+    // Saving replaces the whole list, so wait for the server's before allowing edits
     const [savedSelectionLoaded, setSavedSelectionLoaded] = useState(false);
     const selectionPending = isLoggedIn && !savedSelectionLoaded;
 
@@ -145,7 +141,7 @@ const MajorSelector: FC = () => {
         [savedMajors, saveMajors, selectedMajors]
     );
 
-    // Show the last-seen selection until the server's copy below replaces it
+    // Show the cached selection until the server's loads
     useEffect(() => {
         if (!isLoggedIn || !userKey || hydratedFromSnapshot.current) return;
         hydratedFromSnapshot.current = true;
@@ -155,7 +151,7 @@ const MajorSelector: FC = () => {
             dispatch(addMajor(major));
             const catalogYear = snapshot.saved.find((s) => s.majorId === major.id)?.catalogYear ?? null;
             dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear }));
-            snapshotMajorYears.current.set(major.id, catalogYear);
+            snapshotMajorIds.current.add(major.id);
         }
         setSavedMajors(snapshot.saved);
     }, [dispatch, isLoggedIn, userKey]);
@@ -175,24 +171,16 @@ const MajorSelector: FC = () => {
                     const foundMajor = majors.find((m) => m.id === savedMajor.majorId);
                     if (!foundMajor) continue;
                     serverMajors.push(foundMajor);
-                    const majorId = foundMajor.id;
-                    const catalogYear = savedMajor.catalogYear ?? null;
-                    const snapshotYear = snapshotMajorYears.current.get(majorId);
-                    if (snapshotYear !== undefined && snapshotYear !== catalogYear) {
-                        // The snapshot's specializations and requirements are for another year; reload them
-                        dispatch(setRequirements({ majorId, requirements: [] }));
-                        dispatch(setMajorSpecs({ majorId, specializations: [] }));
-                        dispatch(setSpecialization({ majorId, specialization: null }));
-                        dispatch(setMajorFallbackCatalogYear({ majorId, fallbackCatalogYear: null }));
-                    }
                     dispatch(addMajor(foundMajor));
-                    dispatch(setMajorCatalogYear({ majorId, catalogYear }));
+                    dispatch(
+                        resetMajorCatalogYear({ majorId: foundMajor.id, catalogYear: savedMajor.catalogYear ?? null })
+                    );
                 }
-                // Drop snapshot majors the server no longer has (e.g. changed on another device)
-                for (const id of snapshotMajorYears.current.keys()) {
+                // Drop cached majors that were removed on another device
+                for (const id of snapshotMajorIds.current) {
                     if (!serverMajors.some((m) => m.id === id)) dispatch(removeMajor(id));
                 }
-                snapshotMajorYears.current.clear();
+                snapshotMajorIds.current.clear();
                 setSavedMajors(savedMajors);
                 if (userKey)
                     writeUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, {

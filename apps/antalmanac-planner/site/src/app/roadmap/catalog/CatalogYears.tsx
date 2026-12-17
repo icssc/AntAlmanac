@@ -22,15 +22,15 @@ const CatalogYears: FC<CatalogYearsProps> = ({ catalogYear, tab, onChange, disab
     const [editing, setEditing] = useState(false);
     const [selected, setSelected] = useState(catalogYear ?? defaultCatalogYear);
 
-    // Outside editing, follow the prop so a year loaded from the server replaces a cached one
-    const selectedDisp = formatCatalogYear(editing ? selected : (catalogYear ?? defaultCatalogYear));
+    const savedYear = catalogYear ?? defaultCatalogYear;
+    const selectedDisp = formatCatalogYear(editing ? selected : savedYear);
 
     const pressEditButton = () => {
         if (editing) {
             onChange(selected);
             setEditing(false);
         } else {
-            setSelected(catalogYear ?? defaultCatalogYear);
+            setSelected(savedYear);
             setEditing(true);
         }
     };

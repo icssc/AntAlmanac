@@ -88,7 +88,7 @@ const ReviewForm: FC<ReviewFormProps> = ({
     const [availableTermsForProfessor, setAvailableTermsForProfessor] = useState<string[]>([]);
     const [professorCourseTermsMap, setProfessorCourseTermsMap] = useState<Record<string, string[]>>({});
 
-    // Fetch instructor/course terms only when the form is first opened for these inputs (not on every reopen).
+    // Fetch instructor/course terms the first time the form opens for these inputs
     const termsLoadedFor = useRef<unknown[] | null>(null);
     useEffect(() => {
         if (!open) return;

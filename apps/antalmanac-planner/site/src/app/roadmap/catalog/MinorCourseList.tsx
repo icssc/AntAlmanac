@@ -43,9 +43,8 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
     const dispatch = useAppDispatch();
 
     const { defaultCatalogYear } = getCatalogYearDefaults();
-    // Responses for any other catalog year are stale and ignored
-    const currentCatalogYear = useRef(minorReqs.catalogYear ?? defaultCatalogYear);
-    currentCatalogYear.current = minorReqs.catalogYear ?? defaultCatalogYear;
+    const selectedCatalogYear = useRef(minorReqs.catalogYear ?? defaultCatalogYear);
+    selectedCatalogYear.current = minorReqs.catalogYear ?? defaultCatalogYear;
 
     const fetchRequirements = useCallback(
         async (minorId: string, catalogYear?: string) => {
@@ -53,10 +52,10 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
             setResultsLoading(true);
             dispatch(setMinorFallbackCatalogYear({ minorId, fallbackCatalogYear: null }));
 
-            const isCurrent = () => currentCatalogYear.current === effectiveCatalogYear;
+            const isStale = () => selectedCatalogYear.current !== effectiveCatalogYear;
             try {
                 const result = await getCoursesForMinor(minorId, effectiveCatalogYear);
-                if (!isCurrent()) return;
+                if (isStale()) return;
                 const { requirements, catalogYear: returnedYear } = result;
 
                 if (returnedYear && returnedYear !== effectiveCatalogYear) {
@@ -65,7 +64,7 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
 
                 dispatch(setMinorRequirements({ minorId, requirements }));
             } finally {
-                if (isCurrent()) setResultsLoading(false);
+                if (!isStale()) setResultsLoading(false);
             }
         },
         [dispatch, defaultCatalogYear]
@@ -84,7 +83,7 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
             if (newCatalogYear === minorReqs.catalogYear) return;
 
             setResultsLoading(true);
-            currentCatalogYear.current = newCatalogYear;
+            selectedCatalogYear.current = newCatalogYear;
             onCatalogYearChange(minorReqs.minor.id, newCatalogYear);
             dispatch(setMinorRequirements({ minorId: minorReqs.minor.id, requirements: [] }));
             dispatch(setMinorCatalogYear({ minorId: minorReqs.minor.id, catalogYear: newCatalogYear }));

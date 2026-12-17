@@ -215,7 +215,7 @@ const officialCourseIds = (plans: SavedPlannerData[]) =>
         .flatMap((p) => p.content.flatMap((y) => y.quarters.flatMap((q) => q.courses.map((c) => c.courseId))))
         .filter((id) => !getCustomId(id));
 
-/** Start fetching catalog data early (shares the in-flight request with expandAllPlanners). */
+/** Start loading catalog data early; expandAllPlanners reuses the request */
 export const prefetchPlannerCourses = (plans: SavedPlannerData[]) => {
     loadPlannerCourses(officialCourseIds(plans)).catch(() => undefined);
 };

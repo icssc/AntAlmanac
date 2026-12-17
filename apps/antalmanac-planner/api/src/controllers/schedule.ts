@@ -28,8 +28,7 @@ const scheduleRouter = router({
     }),
 
     /**
-     * Get when instruction starts for a term, from the Anteater API term calendar. The calendar only exists for terms
-     * whose academic calendar has been published, so this returns null otherwise.
+     * Get the first day of instruction for a term, or null if its calendar isn't published yet
      */
     quarterCalendar: publicProcedure
         .input(z.object({ year: z.string(), quarter: z.string() }))

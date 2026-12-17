@@ -60,7 +60,7 @@ const Quarter: FC<QuarterProps> = ({ yearIndex, quarterIndex, data }) => {
     const startYear = currentPlan.content.yearPlans[yearIndex].startYear;
     const courses = data.courses;
 
-    // "Not offered" warnings only apply to quarters that haven't started, so only look up the start date if needed
+    // Only look up the start date when a "not offered" warning could show
     const hasOfferingMismatch =
         !isPastAcademicYear(startYear) &&
         courses.some(

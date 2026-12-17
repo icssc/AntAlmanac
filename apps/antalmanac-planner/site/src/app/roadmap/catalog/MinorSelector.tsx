@@ -13,9 +13,8 @@ import {
     removeMinor,
     setMinorList,
     MinorRequirements,
+    resetMinorCatalogYear,
     setMinorCatalogYear,
-    setMinorFallbackCatalogYear,
-    setMinorRequirements,
 } from '../../../store/slices/courseRequirementsSlice';
 import trpc from '../../../trpc';
 import MinorCourseList from './MinorCourseList';
@@ -48,11 +47,10 @@ const MinorSelector: FC = () => {
     const userKey = useAppSelector((state) => state.user.user?.email);
     const hasFetchedSelectedMinors = useRef(false);
     const hydratedFromSnapshot = useRef(false);
-    // Catalog year of each minor shown from the snapshot, to compare against the server's
-    const snapshotMinorYears = useRef(new Map<string, string | null>());
+    const snapshotMinorIds = useRef(new Set<string>());
 
     const [minorsLoading, setMinorsLoading] = useState(false);
-    // Saving replaces the whole selection, so editing a snapshot could drop minors added elsewhere
+    // Saving replaces the whole list, so wait for the server's before allowing edits
     const [savedSelectionLoaded, setSavedSelectionLoaded] = useState(false);
     const selectionPending = isLoggedIn && !savedSelectionLoaded;
 
@@ -125,7 +123,7 @@ const MinorSelector: FC = () => {
         [saveMinors, selectedMinors]
     );
 
-    // Show the last-seen selection until the server's copy below replaces it
+    // Show the cached selection until the server's loads
     useEffect(() => {
         if (!isLoggedIn || !userKey || hydratedFromSnapshot.current) return;
         hydratedFromSnapshot.current = true;
@@ -135,7 +133,7 @@ const MinorSelector: FC = () => {
             dispatch(addMinor(minor));
             const catalogYear = snapshot.saved.find((s) => s.id === minor.id)?.catalogYear ?? null;
             dispatch(setMinorCatalogYear({ minorId: minor.id, catalogYear }));
-            snapshotMinorYears.current.set(minor.id, catalogYear);
+            snapshotMinorIds.current.add(minor.id);
         }
     }, [dispatch, isLoggedIn, userKey]);
 
@@ -154,22 +152,16 @@ const MinorSelector: FC = () => {
                     const foundMinor = minors.find((m) => m.id === savedMinor.id);
                     if (!foundMinor) continue;
                     serverMinors.push(foundMinor);
-                    const minorId = foundMinor.id;
-                    const catalogYear = savedMinor.catalogYear ?? null;
-                    const snapshotYear = snapshotMinorYears.current.get(minorId);
-                    if (snapshotYear !== undefined && snapshotYear !== catalogYear) {
-                        // The snapshot's requirements are for another year; reload them
-                        dispatch(setMinorRequirements({ minorId, requirements: [] }));
-                        dispatch(setMinorFallbackCatalogYear({ minorId, fallbackCatalogYear: null }));
-                    }
                     dispatch(addMinor(foundMinor));
-                    dispatch(setMinorCatalogYear({ minorId, catalogYear }));
+                    dispatch(
+                        resetMinorCatalogYear({ minorId: foundMinor.id, catalogYear: savedMinor.catalogYear ?? null })
+                    );
                 }
-                // Drop snapshot minors the server no longer has
-                for (const id of snapshotMinorYears.current.keys()) {
+                // Drop cached minors that were removed on another device
+                for (const id of snapshotMinorIds.current) {
                     if (!serverMinors.some((m) => m.id === id)) dispatch(removeMinor(id));
                 }
-                snapshotMinorYears.current.clear();
+                snapshotMinorIds.current.clear();
                 if (userKey) {
                     writeUserSnapshot<MinorsSnapshot>(minorsSnapshotName, userKey, {
                         minors: serverMinors,

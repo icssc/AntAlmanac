@@ -163,7 +163,7 @@ const PlannerLoader: FC = () => {
                 dispatch(updateTempPlannerIds(result.plannerIdLookup));
             }
 
-            // When the account roadmap stays on screen after a failed save, keep its transfers to match
+            // The account roadmap is unchanged, so leave its transfers too
             if (!result.success && skipTransfersIfSaveFails) return false;
 
             // upsert transfers
@@ -191,7 +191,7 @@ const PlannerLoader: FC = () => {
                 if (roadmap) prefetchPlannerCourses(roadmap.planners);
                 setInitialAccountRoadmap(accountRoadmap);
                 setInitialLocalRoadmap(localRoadmap);
-                // Guest transfers live in localStorage, which loadRoadmap may have been upgrading
+                // Guest transfers are in localStorage, which loadRoadmap upgrades
                 if (!isLoggedIn) dispatch(setDataLoadState('loading'));
             })
             .catch(() => dispatch(setRoadmapLoadFailed(true)));
@@ -205,7 +205,7 @@ const PlannerLoader: FC = () => {
 
         if (isLoggedIn) dispatch(setDataLoadState('loading'));
 
-        // Show the last-seen account roadmap (read-only) until the server copy arrives
+        // Show the cached account roadmap (read-only) until the server's loads
         const snapshot = isLoggedIn && userKey ? readRoadmapSnapshot(userKey) : null;
         if (snapshot) {
             prefetchPlannerCourses(snapshot.planners);
@@ -218,7 +218,7 @@ const PlannerLoader: FC = () => {
                     dispatch(setInitialPlannerData({ plans, timestamp, currentPlanIndex }));
                     dispatch(setRoadmapLoading(false));
                 })
-                // The snapshot is only a head start; the server copy still loads without it
+                // The cached roadmap is optional
                 .catch(() => undefined);
         }
 
@@ -239,13 +239,13 @@ const PlannerLoader: FC = () => {
         populateExistingRoadmap(initialAccountRoadmap ?? initialLocalRoadmap)
             .then(() => {
                 setRoadmapLoaded(true);
-                // Guests have nothing to sync, so they can edit right away
+                // Guests have nothing to sync
                 if (!isLoggedIn) dispatch(setRoadmapReadOnly(false));
             })
             .catch(() => dispatch(setRoadmapLoadFailed(true)));
     }, [dispatch, populateExistingRoadmap, initialAccountRoadmap, initialLocalRoadmap, isLoggedIn]);
 
-    // Retry whichever step failed when the user asks to
+    // Retry whichever step failed
     const handledLoadAttempt = useRef(0);
     useEffect(() => {
         if (roadmapLoadAttempt === handledLoadAttempt.current) return;
@@ -254,7 +254,7 @@ const PlannerLoader: FC = () => {
         else if (!roadmapLoaded) showRoadmap();
     }, [roadmapLoadAttempt, fetchRoadmap, showRoadmap, roadmapLoaded]);
 
-    // Transfers only affect validation, so don't wait for them to render the roadmap
+    // Don't wait for transfers; they only affect validation
     const roadmapShown = useRef(false);
     useEffect(() => {
         if (!initialLocalRoadmap || roadmapShown.current) return;
@@ -262,8 +262,7 @@ const PlannerLoader: FC = () => {
         showRoadmap();
     }, [initialLocalRoadmap, showRoadmap]);
 
-    // Logged-in users can edit once the local and account roadmaps have been reconciled
-    const finishSync = useCallback(() => {
+    const allowEditing = useCallback(() => {
         dispatch(setRoadmapReadOnly(false));
     }, [dispatch]);
 
@@ -291,7 +290,7 @@ const PlannerLoader: FC = () => {
 
             // ignore local changes if account is newer
             if (!isLocalNewer) {
-                finishSync();
+                allowEditing();
                 return;
             }
 
@@ -303,11 +302,11 @@ const PlannerLoader: FC = () => {
                 initialLocalRoadmap.planners,
                 null,
                 initialLocalRoadmap.currentPlanIndex
-            ).finally(finishSync);
+            ).finally(allowEditing);
         }
     }, [
         saveRoadmapAndUpsertTransfers,
-        finishSync,
+        allowEditing,
         isLoggedIn,
         userTransfersLoaded,
         initialAccountRoadmap,
@@ -316,7 +315,7 @@ const PlannerLoader: FC = () => {
         dispatch,
     ]);
 
-    // Validate courses on change, once the server roadmap and transfers have both loaded
+    // Validate courses on change, once the roadmap and transfers have loaded
     useEffect(() => {
         if (!roadmapLoaded || !userTransfersLoaded) return;
         const transferNames = getNamesOfTransfers(transferred.courses, transferred.ap, transferred.apInfo);
@@ -350,13 +349,13 @@ const PlannerLoader: FC = () => {
             // Update frontend state to show local data
             await populateExistingRoadmap(roadmapWithIds);
         } catch {
-            // The roadmap on screen may no longer match the account, so keep it read-only and let the user retry
+            // Stay read-only, since the roadmap shown may no longer match the account
             setOverrideLoading(false);
             showSyncError();
             return;
         }
         setShowSyncModal(false);
-        finishSync();
+        allowEditing();
     };
 
     const [accountLoading, setAccountLoading] = useState(false);
@@ -366,14 +365,14 @@ const PlannerLoader: FC = () => {
         if (!initialAccountRoadmap || !initialLocalRoadmap) return;
         await saveRoadmap(isLoggedIn, initialAccountRoadmap?.planners ?? null, initialAccountRoadmap?.planners ?? null);
         setShowSyncModal(false);
-        finishSync();
+        allowEditing();
     };
 
-    // Dismissing the dialog keeps the account roadmap that is already showing
+    // Closing keeps the account roadmap
     const closeSyncModal = (open: boolean) => {
         if (!open && (overrideLoading || accountLoading)) return;
         setShowSyncModal(open);
-        if (!open) finishSync();
+        if (!open) allowEditing();
     };
 
     return (

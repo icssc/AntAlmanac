@@ -34,14 +34,14 @@ async function fetchPlannerCourses(courseIds: string[]): Promise<BatchCourseData
             return cached.courses;
         }
     } catch {
-        // Corrupt or unavailable storage must not prevent loading the roadmap.
+        // Ignore unavailable or corrupt storage
     }
 
     const courses = await searchAPIResults('courses', ids);
     try {
         sessionStorage.setItem(cacheKey, JSON.stringify({ key, expiresAt: Date.now() + cacheLifetime, courses }));
     } catch {
-        // Storage may be disabled or full; the fresh response is still usable.
+        // Storage may be full or disabled
     }
     return courses;
 }

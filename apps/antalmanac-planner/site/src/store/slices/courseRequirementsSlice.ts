@@ -96,6 +96,17 @@ const courseRequirementsSlice = createSlice({
                 major.catalogYear = action.payload.catalogYear;
             }
         },
+        /** Sets the catalog year, clearing anything loaded for a different year */
+        resetMajorCatalogYear: (state, action: PayloadAction<{ majorId: string; catalogYear: string | null }>) => {
+            const major = state.selectedMajors.find((m) => m.major.id === action.payload.majorId);
+            if (!major || major.catalogYear === action.payload.catalogYear) return;
+            major.catalogYear = action.payload.catalogYear;
+            major.fallbackCatalogYear = null;
+            major.specializations = [];
+            major.selectedSpec = null;
+            major.requirements = [];
+            major.schoolRequirementCount = 0;
+        },
         setMajorFallbackCatalogYear: (
             state,
             action: PayloadAction<{ majorId: string; fallbackCatalogYear: string | null }>
@@ -136,6 +147,14 @@ const courseRequirementsSlice = createSlice({
             if (minor) {
                 minor.catalogYear = action.payload.catalogYear;
             }
+        },
+        /** Sets the catalog year, clearing anything loaded for a different year */
+        resetMinorCatalogYear: (state, action: PayloadAction<{ minorId: string; catalogYear: string | null }>) => {
+            const minor = state.selectedMinors.find((m) => m.minor.id === action.payload.minorId);
+            if (!minor || minor.catalogYear === action.payload.catalogYear) return;
+            minor.catalogYear = action.payload.catalogYear;
+            minor.fallbackCatalogYear = null;
+            minor.requirements = [];
         },
         setMinorFallbackCatalogYear: (
             state,
@@ -198,11 +217,13 @@ export const {
     setMajorSpecs,
     setRequirements,
     setMajorCatalogYear,
+    resetMajorCatalogYear,
     setMajorFallbackCatalogYear,
     setMinorList,
     addMinor,
     removeMinor,
     setMinorCatalogYear,
+    resetMinorCatalogYear,
     setMinorFallbackCatalogYear,
     setMinorRequirements,
     setGERequirements,
