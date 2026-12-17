@@ -5,7 +5,7 @@ import './calendar.css';
 import { CalendarEventPopover } from '$components/Calendar/CalendarEvent/CalendarEventPopover';
 import { CalendarEventTile } from '$components/Calendar/CalendarEvent/CalendarEventTile';
 import { CalendarEventWrapper } from '$components/Calendar/CalendarEvent/CalendarEventWrapper';
-import { CALENDAR_BASE_DATE, createSkeletonEvents } from '$components/Calendar/Skeleton/skeletonHelpers';
+import { createSkeletonEvents } from '$components/Calendar/Skeleton/skeletonHelpers';
 import { TbaCalendarCard } from '$components/Calendar/TbaCalendarCard';
 import { type CalendarEvent, type SkeletonEvent, isCourseEvent, isSkeletonEvent } from '$components/Calendar/types';
 import { EmptyState } from '$components/EmptyState';
@@ -16,6 +16,7 @@ import { applyThemeToCalendarEvents } from '$lib/sectionThemes';
 import { TAB_HREF } from '$lib/tabs/tabs';
 import { getDefaultTerm } from '$lib/term';
 import AppStore from '$stores/AppStore';
+import { CALENDAR_BASE_DATE, getCalendarDate } from '$stores/calendarizeHelpers';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
 import { useHoveredStore } from '$stores/HoveredStore';
 import { useScheduleComponentsToggleStore } from '$stores/ScheduleComponentsToggleStore';
@@ -50,7 +51,7 @@ const CALENDAR_COMPONENTS: Components<CalendarEvent, object> = {
     event: CalendarEventTile,
     eventWrapper: CalendarEventWrapper,
 };
-const CALENDAR_MAX_DATE = new Date(2018, 0, 1, 23);
+const CALENDAR_MAX_DATE = getCalendarDate(1, 23);
 const noop = () => {};
 
 interface CalendarGridProps {
@@ -156,7 +157,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
      */
     const startTime = useMemo(() => {
         const validHours = events.map((event) => event.start.getHours()).filter(Number.isFinite);
-        return new Date(2018, 0, 1, Math.min(7, ...validHours, 7));
+        return getCalendarDate(1, Math.min(7, ...validHours, 7));
     }, [events]);
 
     const eventStyleGetter = useCallback(
@@ -256,7 +257,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
     const calendarView = shouldShowWeekView ? Views.WEEK : Views.WORK_WEEK;
 
     const finalsDateFormat = isMobile ? 'M/dd' : 'eee M/dd';
-    const date = showFinalsSchedule ? finalsDate : new Date(2018, 0, 1);
+    const date = showFinalsSchedule ? finalsDate : getCalendarDate(1);
 
     const formats = useMemo(
         () => ({
