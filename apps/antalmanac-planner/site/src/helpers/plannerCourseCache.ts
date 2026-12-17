@@ -1,0 +1,47 @@
+import { BatchCourseData } from '../types/types';
+import { searchAPIResults } from './util';
+
+const cacheKey = 'planner-course-details-v1';
+const cacheLifetime = 5 * 60 * 1000;
+
+// Short-lived cache of public catalog data for the courses in a roadmap
+const inflight = new Map<string, Promise<BatchCourseData>>();
+
+export function loadPlannerCourses(courseIds: string[]): Promise<BatchCourseData> {
+    const key = JSON.stringify([...new Set(courseIds)].sort());
+    let pending = inflight.get(key);
+    if (!pending) {
+        pending = fetchPlannerCourses(courseIds).finally(() => inflight.delete(key));
+        inflight.set(key, pending);
+    }
+    return pending;
+}
+
+async function fetchPlannerCourses(courseIds: string[]): Promise<BatchCourseData> {
+    const ids = [...new Set(courseIds)].sort();
+    if (!ids.length) return {};
+    const key = JSON.stringify(ids);
+
+    try {
+        const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? 'null');
+        if (
+            cached?.key === key &&
+            cached.expiresAt > Date.now() &&
+            cached.courses &&
+            typeof cached.courses === 'object' &&
+            !Array.isArray(cached.courses)
+        ) {
+            return cached.courses;
+        }
+    } catch {
+        // Ignore unavailable or corrupt storage
+    }
+
+    const courses = await searchAPIResults('courses', ids);
+    try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ key, expiresAt: Date.now() + cacheLifetime, courses }));
+    } catch {
+        // Storage may be full or disabled
+    }
+    return courses;
+}

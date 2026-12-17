@@ -3,7 +3,9 @@ import { MajorProgram, MajorSpecialization, SavedMajorProgram } from '@peterport
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { normalizeMajorName } from '../../../helpers/courseRequirements';
+import { cachedProgramQuery } from '../../../helpers/programCache';
 import { filterOptionsWithAbbreviations, mapAbbreviations } from '../../../helpers/selector';
+import { readUserSnapshot, writeUserSnapshot } from '../../../helpers/userSnapshot';
 import { useIsLoggedIn } from '../../../hooks/isLoggedIn';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
@@ -11,10 +13,18 @@ import {
     removeMajor,
     setMajorList,
     MajorWithSpecialization,
+    resetMajorCatalogYear,
     setMajorCatalogYear,
 } from '../../../store/slices/courseRequirementsSlice';
 import trpc from '../../../trpc';
 import MajorCourseList from './MajorCourseList';
+
+const majorsSnapshotName = 'selected-majors';
+
+interface MajorsSnapshot {
+    majors: MajorProgram[];
+    saved: SavedMajorProgram[];
+}
 
 function updateSelectedMajorAndSpecialization(majors: SavedMajorProgram[]) {
     trpc.programs.saveSelectedMajors.mutate({ majors });
@@ -29,10 +39,16 @@ const MajorSelector: FC = () => {
     const isLoggedIn = useIsLoggedIn();
     const majors = useAppSelector((state) => state.courseRequirements.majorList);
     const selectedMajors = useAppSelector((state) => state.courseRequirements.selectedMajors);
+    const userKey = useAppSelector((state) => state.user.user?.email);
     const hasFetchedSelectedMajors = useRef(false);
+    const hydratedFromSnapshot = useRef(false);
+    const snapshotMajorIds = useRef(new Set<string>());
     const [savedMajors, setSavedMajors] = useState<SavedMajorProgram[]>([]);
 
     const [majorsLoading, setMajorsLoading] = useState(false);
+    // Saving replaces the whole list, so wait for the server's before allowing edits
+    const [savedSelectionLoaded, setSavedSelectionLoaded] = useState(false);
+    const selectionPending = isLoggedIn && !savedSelectionLoaded;
 
     const dispatch = useAppDispatch();
 
@@ -50,7 +66,7 @@ const MajorSelector: FC = () => {
     // Initial Load, fetch majors
     useEffect(() => {
         if (majors.length) return;
-        trpc.programs.getMajors.query().then(saveInitialMajorList);
+        cachedProgramQuery('majors', () => trpc.programs.getMajors.query()).then(saveInitialMajorList);
     }, [dispatch, majors.length, saveInitialMajorList]);
 
     const saveMajors = useCallback(
@@ -62,8 +78,14 @@ const MajorSelector: FC = () => {
                 catalogYear: m.catalogYear ?? undefined,
             }));
             updateSelectedMajorAndSpecialization(majors);
+            if (userKey) {
+                writeUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, {
+                    majors: majorsToSave.map((m) => m.major),
+                    saved: majors,
+                });
+            }
         },
-        [isLoggedIn]
+        [isLoggedIn, userKey]
     );
 
     const handleMajorChange = useCallback(
@@ -119,6 +141,21 @@ const MajorSelector: FC = () => {
         [savedMajors, saveMajors, selectedMajors]
     );
 
+    // Show the cached selection until the server's loads
+    useEffect(() => {
+        if (!isLoggedIn || !userKey || hydratedFromSnapshot.current) return;
+        hydratedFromSnapshot.current = true;
+        const snapshot = readUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, ['majors', 'saved']);
+        if (!snapshot) return;
+        for (const major of snapshot.majors) {
+            dispatch(addMajor(major));
+            const catalogYear = snapshot.saved.find((s) => s.majorId === major.id)?.catalogYear ?? null;
+            dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear }));
+            snapshotMajorIds.current.add(major.id);
+        }
+        setSavedMajors(snapshot.saved);
+    }, [dispatch, isLoggedIn, userKey]);
+
     useEffect(() => {
         if (!majors.length || !isLoggedIn) return;
         if (hasFetchedSelectedMajors.current) return;
@@ -129,23 +166,33 @@ const MajorSelector: FC = () => {
         trpc.programs.getSavedMajors
             .query()
             .then((savedMajors) => {
+                const serverMajors: MajorProgram[] = [];
                 for (const savedMajor of savedMajors) {
                     const foundMajor = majors.find((m) => m.id === savedMajor.majorId);
                     if (!foundMajor) continue;
+                    serverMajors.push(foundMajor);
                     dispatch(addMajor(foundMajor));
                     dispatch(
-                        setMajorCatalogYear({
-                            majorId: savedMajor.majorId,
-                            catalogYear: savedMajor.catalogYear ?? null,
-                        })
+                        resetMajorCatalogYear({ majorId: foundMajor.id, catalogYear: savedMajor.catalogYear ?? null })
                     );
                 }
+                // Drop cached majors that were removed on another device
+                for (const id of snapshotMajorIds.current) {
+                    if (!serverMajors.some((m) => m.id === id)) dispatch(removeMajor(id));
+                }
+                snapshotMajorIds.current.clear();
                 setSavedMajors(savedMajors);
+                if (userKey)
+                    writeUserSnapshot<MajorsSnapshot>(majorsSnapshotName, userKey, {
+                        majors: serverMajors,
+                        saved: savedMajors,
+                    });
             })
             .finally(() => {
                 setMajorsLoading(false);
+                setSavedSelectionLoaded(true);
             });
-    }, [dispatch, majors, isLoggedIn]);
+    }, [dispatch, majors, isLoggedIn, userKey]);
 
     const majorSelectOptions: MajorOption[] = majors.map((m) => ({
         value: m,
@@ -170,8 +217,8 @@ const MajorSelector: FC = () => {
                 getOptionKey={(option) => option.value.id}
                 isOptionEqualToValue={(option, value) => option.value.id === value.value.id}
                 filterOptions={filterMajorOptions}
-                loading={majorsLoading}
-                disabled={majorsLoading}
+                loading={majorsLoading || selectionPending}
+                disabled={majorsLoading || selectionPending}
                 disableClearable
                 className="major-select"
                 renderInput={(params) => (
@@ -190,6 +237,7 @@ const MajorSelector: FC = () => {
                     selectedSpecId={savedMajors.find((major) => major.majorId === data.major.id)?.specializationId}
                     onSpecializationChange={handleSpecializationChange}
                     onCatalogYearChange={handleCatalogYearChange}
+                    disabled={selectionPending}
                 />
             ))}
         </>

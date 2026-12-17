@@ -1,11 +1,12 @@
 import './MajorCourseList.scss';
 import { Collapse } from '@mui/material';
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useRef, useState } from 'react';
 
 import ClickableDiv from '../../../component/ClickableDiv/ClickableDiv';
 import { ExpandMore } from '../../../component/ExpandMore/ExpandMore';
 import LoadingSpinner from '../../../component/LoadingSpinner/LoadingSpinner';
 import { getCatalogYearDefaults } from '../../../helpers/courseRequirements';
+import { cachedProgramQuery } from '../../../helpers/programCache';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
     setMinorRequirements,
@@ -19,15 +20,18 @@ import CatalogYears, { CatalogYearWarning } from './CatalogYears';
 import ProgramRequirementsList from './ProgramRequirementsList';
 
 function getCoursesForMinor(programId: string, catalogYear?: string) {
-    return trpc.programs.getRequiredCourses.query({ type: 'minor', programId, catalogYear });
+    return cachedProgramQuery(`minor ${programId} ${catalogYear}`, () =>
+        trpc.programs.getRequiredCourses.query({ type: 'minor', programId, catalogYear })
+    );
 }
 
 interface MinorCourseListProps {
     minorReqs: MinorRequirements;
     onCatalogYearChange: (minorId: string, catalogYear: string | null) => void;
+    disabled?: boolean;
 }
 
-const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearChange }) => {
+const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearChange, disabled = false }) => {
     const storeKeyPrefix = `minor-${minorReqs.minor.id}`;
     const [resultsLoading, setResultsLoading] = useState(false);
     const fallbackCatalogYear = minorReqs.fallbackCatalogYear ?? null;
@@ -39,6 +43,8 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
     const dispatch = useAppDispatch();
 
     const { defaultCatalogYear } = getCatalogYearDefaults();
+    const selectedCatalogYear = useRef(minorReqs.catalogYear ?? defaultCatalogYear);
+    selectedCatalogYear.current = minorReqs.catalogYear ?? defaultCatalogYear;
 
     const fetchRequirements = useCallback(
         async (minorId: string, catalogYear?: string) => {
@@ -46,8 +52,10 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
             setResultsLoading(true);
             dispatch(setMinorFallbackCatalogYear({ minorId, fallbackCatalogYear: null }));
 
+            const isStale = () => selectedCatalogYear.current !== effectiveCatalogYear;
             try {
                 const result = await getCoursesForMinor(minorId, effectiveCatalogYear);
+                if (isStale()) return;
                 const { requirements, catalogYear: returnedYear } = result;
 
                 if (returnedYear && returnedYear !== effectiveCatalogYear) {
@@ -56,7 +64,7 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
 
                 dispatch(setMinorRequirements({ minorId, requirements }));
             } finally {
-                setResultsLoading(false);
+                if (!isStale()) setResultsLoading(false);
             }
         },
         [dispatch, defaultCatalogYear]
@@ -75,6 +83,7 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
             if (newCatalogYear === minorReqs.catalogYear) return;
 
             setResultsLoading(true);
+            selectedCatalogYear.current = newCatalogYear;
             onCatalogYearChange(minorReqs.minor.id, newCatalogYear);
             dispatch(setMinorRequirements({ minorId: minorReqs.minor.id, requirements: [] }));
             dispatch(setMinorCatalogYear({ minorId: minorReqs.minor.id, catalogYear: newCatalogYear }));
@@ -90,7 +99,12 @@ const MinorCourseList: FC<MinorCourseListProps> = ({ minorReqs, onCatalogYearCha
                 <ExpandMore className="expand-requirements" expanded={open} onClick={toggleExpand} />
             </ClickableDiv>
             <Collapse in={open} unmountOnExit>
-                <CatalogYears catalogYear={minorReqs.catalogYear} tab="minor" onChange={handleCatalogYearChange} />
+                <CatalogYears
+                    catalogYear={minorReqs.catalogYear}
+                    tab="minor"
+                    onChange={handleCatalogYearChange}
+                    disabled={disabled}
+                />
                 {fallbackCatalogYear && !resultsLoading && (
                     <CatalogYearWarning fallback={fallbackCatalogYear} catalogYear={minorReqs.catalogYear} />
                 )}

@@ -13,21 +13,24 @@ interface CatalogYearsProps {
     catalogYear: string | null;
     tab: 'major' | 'minor';
     onChange: (newCatalogYear: string) => Promise<void>;
+    disabled?: boolean;
 }
 
-const CatalogYears: FC<CatalogYearsProps> = ({ catalogYear, tab, onChange }) => {
+const CatalogYears: FC<CatalogYearsProps> = ({ catalogYear, tab, onChange, disabled = false }) => {
     const { defaultCatalogYear, catalogYearOptions } = getCatalogYearDefaults();
 
     const [editing, setEditing] = useState(false);
     const [selected, setSelected] = useState(catalogYear ?? defaultCatalogYear);
 
-    const selectedDisp = formatCatalogYear(selected);
+    const savedYear = catalogYear ?? defaultCatalogYear;
+    const selectedDisp = formatCatalogYear(editing ? selected : savedYear);
 
     const pressEditButton = () => {
         if (editing) {
             onChange(selected);
             setEditing(false);
         } else {
+            setSelected(savedYear);
             setEditing(true);
         }
     };
@@ -80,6 +83,7 @@ const CatalogYears: FC<CatalogYearsProps> = ({ catalogYear, tab, onChange }) => 
             <IconButton
                 className={editing ? 'confirm-btn' : 'edit-btn'}
                 onClick={pressEditButton}
+                disabled={disabled}
                 aria-label="Edit catalog year"
             >
                 {editing ? <CheckIcon /> : <ModeEditIcon />}

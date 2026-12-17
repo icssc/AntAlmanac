@@ -1,12 +1,13 @@
 import './MajorCourseList.scss';
 import { Autocomplete, Collapse, TextField } from '@mui/material';
 import { MajorSpecialization } from '@peterportal/types';
-import { FC, useCallback, useEffect, useState, useMemo } from 'react';
+import { FC, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 
 import ClickableDiv from '../../../component/ClickableDiv/ClickableDiv';
 import { ExpandMore } from '../../../component/ExpandMore/ExpandMore';
 import LoadingSpinner from '../../../component/LoadingSpinner/LoadingSpinner';
 import { normalizeMajorName, getCatalogYearDefaults } from '../../../helpers/courseRequirements';
+import { cachedProgramQuery } from '../../../helpers/programCache';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
     MajorWithSpecialization,
@@ -33,22 +34,28 @@ const loadingSpecValue = {
 };
 
 function getMajorSpecializations(majorId: string, catalogYear: string) {
-    return trpc.programs.getSpecializations.query({ major: majorId, catalogYear });
+    return cachedProgramQuery(`specs ${majorId} ${catalogYear}`, () =>
+        trpc.programs.getSpecializations.query({ major: majorId, catalogYear })
+    );
 }
 
 function getCoursesForMajor(programId: string, specId: string | undefined, catalogYear: string) {
     const specializationId = specId === noSpecId ? undefined : specId;
-    return trpc.programs.getRequiredCourses.query({
-        type: 'major',
-        programId,
-        specializationId,
-        catalogYear: catalogYear,
-    });
+    return cachedProgramQuery(`major ${programId} ${specializationId} ${catalogYear}`, () =>
+        trpc.programs.getRequiredCourses.query({
+            type: 'major',
+            programId,
+            specializationId,
+            catalogYear: catalogYear,
+        })
+    );
 }
 
 async function getCoursesForSpecialization(programId: string | undefined, catalogYear: string) {
     if (!programId || programId === noSpecId) return [];
-    const result = await trpc.programs.getRequiredCourses.query({ type: 'specialization', programId, catalogYear });
+    const result = await cachedProgramQuery(`spec ${programId} ${catalogYear}`, () =>
+        trpc.programs.getRequiredCourses.query({ type: 'specialization', programId, catalogYear })
+    );
     return result.requirements;
 }
 
@@ -57,6 +64,7 @@ interface MajorCourseListProps {
     onSpecializationChange: (majorId: string, spec: MajorSpecialization | null) => void;
     selectedSpecId?: string;
     onCatalogYearChange: (majorId: string, catalogYear: string | null) => void;
+    disabled?: boolean;
 }
 
 const MajorCourseList: FC<MajorCourseListProps> = ({
@@ -64,6 +72,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
     onSpecializationChange,
     selectedSpecId,
     onCatalogYearChange,
+    disabled = false,
 }) => {
     const storeKeyPrefix = `major-${majorWithSpec.major.id}`;
     const [specsLoading, setSpecsLoading] = useState(false);
@@ -84,17 +93,21 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
 
     const dispatch = useAppDispatch();
     const { defaultCatalogYear } = getCatalogYearDefaults();
+    const selectedCatalogYear = useRef(majorWithSpec.catalogYear ?? defaultCatalogYear);
+    selectedCatalogYear.current = majorWithSpec.catalogYear ?? defaultCatalogYear;
 
     const loadSpecs = useCallback(
         async (catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear) => {
             setSpecsLoading(true);
+            const isStale = () => selectedCatalogYear.current !== catalogYear;
             try {
                 const specs = await getMajorSpecializations(major.id, catalogYear);
+                if (isStale()) return;
                 specs.forEach((s) => (s.name = normalizeMajorName(s)));
                 specs.sort((a, b) => a.name.localeCompare(b.name));
                 dispatch(setMajorSpecs({ majorId: major.id, specializations: specs }));
             } finally {
-                setSpecsLoading(false);
+                if (!isStale()) setSpecsLoading(false);
             }
         },
         [defaultCatalogYear, dispatch, major.id, majorWithSpec.catalogYear]
@@ -106,8 +119,10 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             setResultsLoading(true);
             dispatch(setMajorFallbackCatalogYear({ majorId, fallbackCatalogYear: null })); // reset fallback year on each fetch
 
+            const isStale = () => selectedCatalogYear.current !== effectiveCatalogYear;
             try {
                 const result = await getCoursesForMajor(majorId, specId, effectiveCatalogYear);
+                if (isStale()) return;
                 const { requirements, schoolRequirementCount, catalogYear: returnedYear } = result;
 
                 // If API resolved to a different year than requested, set fallback
@@ -116,10 +131,11 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                 }
 
                 const specRequirements = await getCoursesForSpecialization(specId, effectiveCatalogYear);
+                if (isStale()) return;
                 requirements.push(...specRequirements);
                 dispatch(setRequirements({ majorId, requirements, schoolRequirementCount }));
             } finally {
-                setResultsLoading(false);
+                if (!isStale()) setResultsLoading(false);
             }
         },
         [dispatch, defaultCatalogYear]
@@ -133,7 +149,9 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
         if (!selectedSpecId && !selectedSpec?.id) return;
         if (selectedSpecId === selectedSpec?.id) return;
 
-        const specs = await getMajorSpecializations(major.id, majorWithSpec.catalogYear ?? defaultCatalogYear);
+        const catalogYear = majorWithSpec.catalogYear ?? defaultCatalogYear;
+        const specs = await getMajorSpecializations(major.id, catalogYear);
+        if (selectedCatalogYear.current !== catalogYear) return;
         const foundSpec = specs.find((s) => s.id === selectedSpecId);
 
         if (foundSpec) {
@@ -191,6 +209,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
             if (newCatalogYear === majorWithSpec.catalogYear) return;
 
             setResultsLoading(true);
+            selectedCatalogYear.current = newCatalogYear;
             onCatalogYearChange(major.id, newCatalogYear);
             dispatch(setRequirements({ majorId: major.id, requirements: [] }));
             dispatch(setMajorCatalogYear({ majorId: major.id, catalogYear: newCatalogYear }));
@@ -214,7 +233,12 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                 <ExpandMore className="expand-requirements" expanded={open} onClick={toggleExpand} />
             </ClickableDiv>
             <Collapse in={open} unmountOnExit>
-                <CatalogYears catalogYear={majorWithSpec.catalogYear} tab="major" onChange={handleCatalogYearChange} />
+                <CatalogYears
+                    catalogYear={majorWithSpec.catalogYear}
+                    tab="major"
+                    onChange={handleCatalogYearChange}
+                    disabled={disabled}
+                />
                 {fallbackCatalogYear && !resultsLoading && (
                     <CatalogYearWarning fallback={fallbackCatalogYear} catalogYear={majorWithSpec.catalogYear} />
                 )}
@@ -229,7 +253,7 @@ const MajorCourseList: FC<MajorCourseListProps> = ({
                         onChange={(_event, option) => handleSpecializationChange(option)}
                         getOptionLabel={(option) => option.label}
                         isOptionEqualToValue={(option, value) => option.value.id === value.value.id}
-                        disabled={specsLoading}
+                        disabled={specsLoading || disabled}
                         loading={specsLoading}
                         renderInput={(params) => (
                             <TextField

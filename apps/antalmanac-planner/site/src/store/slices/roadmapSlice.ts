@@ -88,6 +88,12 @@ export const roadmapSlice = createSlice({
         activeCourseDragSource: null as Omit<SetActiveCoursePayload, 'course'> | null,
         /** Whether the roadmap is loading */
         roadmapLoading: true,
+        /** Whether plan edits are ignored, until the roadmap has loaded and synced with the local copy */
+        roadmapReadOnly: true,
+        /** Whether the account roadmap request failed */
+        roadmapLoadFailed: false,
+        /** Incremented to request the account roadmap again after a failure */
+        roadmapLoadAttempt: 0,
         saveInProgress: false,
         toastMsg: '',
         toastSeverity: 'info' as ToastSeverity,
@@ -113,6 +119,16 @@ export const roadmapSlice = createSlice({
         setRoadmapLoading: (state, action: PayloadAction<boolean>) => {
             state.roadmapLoading = action.payload;
         },
+        setRoadmapReadOnly: (state, action: PayloadAction<boolean>) => {
+            state.roadmapReadOnly = action.payload;
+        },
+        setRoadmapLoadFailed: (state, action: PayloadAction<boolean>) => {
+            state.roadmapLoadFailed = action.payload;
+        },
+        retryRoadmapLoad: (state) => {
+            state.roadmapLoadFailed = false;
+            state.roadmapLoadAttempt++;
+        },
         setSaveInProgress: (state, action: PayloadAction<boolean>) => {
             state.saveInProgress = action.payload;
         },
@@ -120,6 +136,7 @@ export const roadmapSlice = createSlice({
         // Modifying the Roadmap
 
         reviseRoadmap: (state, action: PayloadAction<RoadmapRevision>) => {
+            if (state.roadmapReadOnly) return;
             const currentPlannerId = state.plans[state.currentPlanIndex]?.id;
             const currentIndex = state.currentRevisionIndex;
             state.revisions.splice(currentIndex + 1, state.revisions.length, action.payload);
@@ -128,14 +145,14 @@ export const roadmapSlice = createSlice({
             state.currentPlanIndex = findValidIndex(state.plans, currentPlannerId, state.currentPlanIndex);
         },
         undoRoadmapRevision: (state) => {
-            if (state.currentRevisionIndex <= 0) return;
+            if (state.roadmapReadOnly || state.currentRevisionIndex <= 0) return;
             const currentPlannerId = state.plans[state.currentPlanIndex]?.id;
             restoreRevision(state.plans, state.revisions, state.currentRevisionIndex, state.currentRevisionIndex - 1);
             state.currentRevisionIndex--;
             state.currentPlanIndex = findValidIndex(state.plans, currentPlannerId, state.currentPlanIndex);
         },
         redoRoadmapRevision: (state) => {
-            if (state.currentRevisionIndex >= state.revisions.length - 1) return;
+            if (state.roadmapReadOnly || state.currentRevisionIndex >= state.revisions.length - 1) return;
             const currentPlannerId = state.plans[state.currentPlanIndex]?.id;
             restoreRevision(state.plans, state.revisions, state.currentRevisionIndex, state.currentRevisionIndex + 1);
             state.currentRevisionIndex++;
@@ -205,6 +222,7 @@ export const roadmapSlice = createSlice({
          * removed when creating a revision to add a course to the user's roadmap.
          */
         createQuarterCourseLoadingPlaceholder: (state, action: PayloadAction<CourseIdentifier>) => {
+            if (state.roadmapReadOnly) return;
             const target = action.payload;
             const yearPlans = state.plans[state.currentPlanIndex].content.yearPlans;
             const quarter = yearPlans[target.yearIndex].quarters[target.quarterIndex];
@@ -230,7 +248,8 @@ export const roadmapSlice = createSlice({
             state.showAddCourse = action.payload;
         },
         setPlanIndex: (state, action: PayloadAction<number>) => {
-            state.currentPlanIndex = action.payload;
+            // Clamp, since a plan created while read-only won't exist
+            state.currentPlanIndex = Math.max(0, Math.min(action.payload, state.plans.length - 1));
         },
         setShowSavedCourses: (state, action: PayloadAction<boolean>) => {
             state.showSavedCourses = action.payload;
@@ -245,6 +264,7 @@ export const roadmapSlice = createSlice({
             state.showToast = action.payload;
         },
         setCHCSelection: (state, action: PayloadAction<{ plannerId: number; chc: '' | 'CHC4' | 'CHC2' }>) => {
+            if (state.roadmapReadOnly) return;
             const plan = state.plans.find((p) => p.id === action.payload.plannerId);
             if (plan) {
                 plan.chc = action.payload.chc;
@@ -282,6 +302,9 @@ export const {
     setPlanIndex,
     setShowSavedCourses,
     setRoadmapLoading,
+    setRoadmapReadOnly,
+    setRoadmapLoadFailed,
+    retryRoadmapLoad,
     setSaveInProgress,
     reviseRoadmap,
     undoRoadmapRevision,

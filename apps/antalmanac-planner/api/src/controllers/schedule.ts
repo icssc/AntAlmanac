@@ -3,6 +3,7 @@
 */
 
 import { TermResponse, WebsocAPIResponse, WeekData } from '@peterportal/types';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 import { ANTEATER_API_REQUEST_HEADERS } from '../helpers/headers';
@@ -25,6 +26,23 @@ const scheduleRouter = router({
         const json = await apiResp.json();
         return json.data as WeekData;
     }),
+
+    /**
+     * Get the first day of instruction for a term, or null if its calendar isn't published yet
+     */
+    quarterCalendar: publicProcedure
+        .input(z.object({ year: z.string(), quarter: z.string() }))
+        .query(async ({ input }): Promise<{ instructionStart: string } | null> => {
+            const params = new URLSearchParams({ year: input.year, quarter: input.quarter });
+            const apiResp = await fetch(`${process.env.PUBLIC_API_URL}calendar?${params}`, {
+                headers: ANTEATER_API_REQUEST_HEADERS,
+            });
+
+            if (apiResp.status === 404) return null;
+            if (!apiResp.ok) throw new TRPCError({ code: 'BAD_GATEWAY', message: 'Term calendar request failed' });
+            const json = await apiResp.json();
+            return json.data?.instructionStart ? { instructionStart: json.data.instructionStart as string } : null;
+        }),
 
     /**
      * Get the current quarter on websoc
