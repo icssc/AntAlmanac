@@ -139,7 +139,8 @@ const PlannerLoader: FC = () => {
         async (
             collapsedLocalPlans: SavedPlannerData[],
             collapsedAccountPlans: SavedPlannerData[] | null,
-            currentPlanIndex?: number
+            currentPlanIndex?: number,
+            { skipTransfersIfSaveFails = false } = {}
         ) => {
             // Cannot be called before format is upgraded from single to multi-planner
             const result = await saveRoadmap(isLoggedIn, collapsedAccountPlans, collapsedLocalPlans, currentPlanIndex);
@@ -162,8 +163,8 @@ const PlannerLoader: FC = () => {
                 dispatch(updateTempPlannerIds(result.plannerIdLookup));
             }
 
-            // Keep the account's transfers matching its roadmap, which a failed save left unchanged
-            if (!result.success) return false;
+            // When the account roadmap stays on screen after a failed save, keep its transfers to match
+            if (!result.success && skipTransfersIfSaveFails) return false;
 
             // upsert transfers
             const { courses, ap, ge, other } = await loadLocalTransfers();
@@ -172,7 +173,7 @@ const PlannerLoader: FC = () => {
             // the user data in redux is not correct and is thus "not loaded yet"
             // force-setting this is ok because it's equivalent to not having data loaded yet
             dispatch(setDataLoadState('loading'));
-            return true;
+            return result.success;
         },
         [dispatch, isLoggedIn]
     );
@@ -340,7 +341,8 @@ const PlannerLoader: FC = () => {
             const saved = await saveRoadmapAndUpsertTransfers(
                 localRoadmap.planners,
                 initialAccountRoadmap?.planners ?? null,
-                localRoadmap.currentPlanIndex
+                localRoadmap.currentPlanIndex,
+                { skipTransfersIfSaveFails: true }
             );
             if (!saved) throw new Error('Saving the device roadmap failed');
             const roadmapWithIds = await loadRoadmap(true).then((res) => res.accountRoadmap!);
