@@ -169,6 +169,7 @@ const PlannerLoader: FC = () => {
             // the user data in redux is not correct and is thus "not loaded yet"
             // force-setting this is ok because it's equivalent to not having data loaded yet
             dispatch(setDataLoadState('loading'));
+            return result.success;
         },
         [dispatch, isLoggedIn]
     );
@@ -333,11 +334,12 @@ const PlannerLoader: FC = () => {
             const localRoadmap = readLocalRoadmap<SavedRoadmap>();
 
             // Update the account roadmap using local data
-            await saveRoadmapAndUpsertTransfers(
+            const saved = await saveRoadmapAndUpsertTransfers(
                 localRoadmap.planners,
                 initialAccountRoadmap?.planners ?? null,
                 localRoadmap.currentPlanIndex
             );
+            if (!saved) throw new Error('Saving the device roadmap failed');
             const roadmapWithIds = await loadRoadmap(true).then((res) => res.accountRoadmap!);
 
             // Update frontend state to show local data
