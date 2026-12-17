@@ -162,6 +162,9 @@ const PlannerLoader: FC = () => {
                 dispatch(updateTempPlannerIds(result.plannerIdLookup));
             }
 
+            // Keep the account's transfers matching its roadmap, which a failed save left unchanged
+            if (!result.success) return false;
+
             // upsert transfers
             const { courses, ap, ge, other } = await loadLocalTransfers();
             await trpc.transferCredits.overrideAllTransfers.mutate({ courses, ap, ge, other });
@@ -169,7 +172,7 @@ const PlannerLoader: FC = () => {
             // the user data in redux is not correct and is thus "not loaded yet"
             // force-setting this is ok because it's equivalent to not having data loaded yet
             dispatch(setDataLoadState('loading'));
-            return result.success;
+            return true;
         },
         [dispatch, isLoggedIn]
     );
