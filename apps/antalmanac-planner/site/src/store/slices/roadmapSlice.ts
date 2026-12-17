@@ -89,8 +89,9 @@ export const roadmapSlice = createSlice({
         /** Whether the roadmap is loading */
         roadmapLoading: true,
         /**
-         * Edits are ignored until the roadmap has loaded from the server and, for logged-in users, any conflict with
-         * the local roadmap is resolved (it may be showing the cached snapshot in the meantime)
+         * User edits to plans (revisions, undo/redo, CHC, course placeholders) are ignored until the roadmap has loaded
+         * from the server and, for logged-in users, any conflict with the local roadmap is resolved (it may be showing
+         * the cached snapshot in the meantime). Custom card details from the server still apply.
          */
         roadmapReadOnly: true,
         /** Whether the account roadmap request failed */

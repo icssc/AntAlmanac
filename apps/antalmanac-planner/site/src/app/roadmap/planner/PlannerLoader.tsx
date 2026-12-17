@@ -321,20 +321,33 @@ const PlannerLoader: FC = () => {
 
     const [overrideLoading, setOverrideLoading] = useState(false);
 
+    const showSyncError = () => {
+        dispatch(setToastMsg("Couldn't load this device's roadmap. Please try again."));
+        dispatch(setToastSeverity('error'));
+        dispatch(setShowToast(true));
+    };
+
     const overrideAccountRoadmap = async () => {
         setOverrideLoading(true);
-        const localRoadmap = readLocalRoadmap<SavedRoadmap>();
+        try {
+            const localRoadmap = readLocalRoadmap<SavedRoadmap>();
 
-        // Update the account roadmap using local data
-        await saveRoadmapAndUpsertTransfers(
-            localRoadmap.planners,
-            initialAccountRoadmap?.planners ?? null,
-            localRoadmap.currentPlanIndex
-        );
-        const roadmapWithIds = await loadRoadmap(true).then((res) => res.accountRoadmap!);
+            // Update the account roadmap using local data
+            await saveRoadmapAndUpsertTransfers(
+                localRoadmap.planners,
+                initialAccountRoadmap?.planners ?? null,
+                localRoadmap.currentPlanIndex
+            );
+            const roadmapWithIds = await loadRoadmap(true).then((res) => res.accountRoadmap!);
 
-        // Update frontend state to show local data
-        await populateExistingRoadmap(roadmapWithIds);
+            // Update frontend state to show local data
+            await populateExistingRoadmap(roadmapWithIds);
+        } catch {
+            // The roadmap on screen may no longer match the account, so keep it read-only and let the user retry
+            setOverrideLoading(false);
+            showSyncError();
+            return;
+        }
         setShowSyncModal(false);
         finishSync();
     };
@@ -351,6 +364,7 @@ const PlannerLoader: FC = () => {
 
     // Dismissing the dialog keeps the account roadmap that is already showing
     const closeSyncModal = (open: boolean) => {
+        if (!open && (overrideLoading || accountLoading)) return;
         setShowSyncModal(open);
         if (!open) finishSync();
     };
