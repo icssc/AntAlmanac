@@ -62,7 +62,7 @@ const Schedule: FC<ScheduleProps> = (props) => {
     const [toastSeverity, setToastSeverity] = useState<ToastSeverity>('success');
 
     const schedulerHref = props.courseID
-        ? `https://antalmanac.com/?courseIds=${encodeURIComponent(props.courseID.replace(/\s/g, ''))}`
+        ? `/?courseIds=${encodeURIComponent(props.courseID.replace(/\s/g, ''))}`
         : null;
 
     const handleClose = () => {
