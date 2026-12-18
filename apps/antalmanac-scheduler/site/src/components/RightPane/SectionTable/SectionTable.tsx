@@ -10,6 +10,7 @@ import { useDraggingItemState } from '$hooks/useDraggingItemState';
 import { useIsMobile } from '$hooks/useIsMobile';
 import analyticsEnum, { type AnalyticsCategory } from '$lib/analytics/analytics';
 import { getCourseCancellationWarning } from '$lib/courseAlerts';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useActiveTab } from '$lib/tabs/hooks';
 import { CourseGradesStoreProvider } from '$providers/CourseGradesStoreProvider';
 import { SECTION_TABLE_COLUMNS, type SectionTableColumn, useColumnStore } from '$stores/ColumnStore';
@@ -90,6 +91,7 @@ export function SectionTable({
 
     const [openContent, setOpenContent] = useState(!draggingState?.isCollapsed);
 
+    const { isReadonly } = useScheduleViewSource();
     const activeColumns = useColumnStore((store) => store.activeColumns);
     const activeTab = useActiveTab();
 
@@ -138,7 +140,11 @@ export function SectionTable({
                                   flexShrink: 0,
                               }}
                           >
-                              <SortableList.DragHandle sx={{ height: '100%' }} iconSx={{ color: 'inherit' }} />
+                              <SortableList.DragHandle
+                                  disabled={isReadonly}
+                                  sx={{ height: '100%' }}
+                                  iconSx={{ color: 'inherit' }}
+                              />
                           </Button>,
                           skeleton
                       )
