@@ -28,7 +28,7 @@ export function CalendarEventDetail({ selectedEvent, closePopover }: CalendarEve
     const paperRef = useRef<HTMLDivElement>(null);
     const quickSearch = useQuickSearch();
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
-    const isReadonly = useScheduleViewSource().readonly;
+    const { isReadonly } = useScheduleViewSource();
 
     const postHog = usePostHog();
 

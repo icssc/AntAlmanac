@@ -23,7 +23,7 @@ export interface ScheduleViewSource {
     readonly scope: ScheduleViewScope;
 
     /** When true, UI must not mutate schedule data (delete, recolor, reorder, etc.). */
-    readonly readonly: boolean;
+    readonly isReadonly: boolean;
 
     /** When false, all calendar events are shown regardless of the hidden-course map. */
     readonly appliesCourseVisibility: boolean;

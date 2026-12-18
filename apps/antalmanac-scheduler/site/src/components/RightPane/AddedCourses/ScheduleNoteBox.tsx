@@ -14,7 +14,7 @@ export function ScheduleNoteBox() {
         }))
     );
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
+    const { isReadonly } = scheduleSource;
     const isDisabled = fallbackMode || isReadonly;
     const [scheduleNote, setScheduleNote] = useState(
         fallbackMode

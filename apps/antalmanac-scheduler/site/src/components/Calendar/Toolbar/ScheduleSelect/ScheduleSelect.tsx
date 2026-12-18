@@ -37,7 +37,7 @@ export function SelectSchedulePopover() {
     const theme = useTheme();
     const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
+    const { isReadonly } = scheduleSource;
     const [currentScheduleIndex, setCurrentScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
     const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems(scheduleSource.getScheduleNames()));
     const { fallbackMode, getFallbackScheduleNames } = useFallbackStore(

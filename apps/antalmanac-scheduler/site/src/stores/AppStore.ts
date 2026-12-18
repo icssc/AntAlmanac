@@ -38,7 +38,7 @@ import type {
 
 class AppStore extends EventEmitter implements ScheduleViewSource {
     readonly scope = 'home' as const;
-    readonly readonly = false;
+    readonly isReadonly = false;
     readonly appliesCourseVisibility = true;
 
     schedule: Schedules;

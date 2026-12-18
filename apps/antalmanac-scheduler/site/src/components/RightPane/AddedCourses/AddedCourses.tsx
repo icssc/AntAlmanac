@@ -61,7 +61,7 @@ function persistFromAppStore() {
 
 export function AddedCourses() {
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
+    const { isReadonly } = scheduleSource;
     const [courses, setCourses] = useState(() => [...scheduleSource.getCurrentCourses()]);
     const [scheduleNames, setScheduleNames] = useState(() => scheduleSource.getScheduleNames());
     const [scheduleIndex, setScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());

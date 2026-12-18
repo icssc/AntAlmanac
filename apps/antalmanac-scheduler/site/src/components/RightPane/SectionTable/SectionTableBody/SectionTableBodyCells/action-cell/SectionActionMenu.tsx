@@ -20,7 +20,7 @@ export const SectionActionMenu = memo(function SectionActionMenu({
     scheduleNames,
 }: SectionActionMenuProps) {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-    const isReadonly = useScheduleViewSource().readonly;
+    const { isReadonly } = useScheduleViewSource();
 
     const handleOpen = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(event.currentTarget);

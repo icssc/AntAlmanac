@@ -22,7 +22,7 @@ interface ActionCellProps {
 
 export const ActionCell = memo(({ section, course, scheduleConflict, addedCourse, scheduleNames }: ActionCellProps) => {
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
+    const { isReadonly } = scheduleSource;
     const initialized = useNotificationStore((state) => state.initialized);
     const [cycleVisibility, classVisibility] = useHiddenCoursesStore(
         useShallow((state) => [

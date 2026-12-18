@@ -26,7 +26,7 @@ export function CustomEventDetailView(props: CustomEventDetailViewProps) {
     const { customEvent, skeleton = false } = props;
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
 
-    const isReadonly = useScheduleViewSource().readonly;
+    const { isReadonly } = useScheduleViewSource();
     const fallbackMode = useFallbackStore((state) => state.fallbackMode);
     const disableActions = fallbackMode || isReadonly;
 

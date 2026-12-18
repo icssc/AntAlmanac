@@ -91,7 +91,7 @@ export function SectionTable({
 
     const [openContent, setOpenContent] = useState(!draggingState?.isCollapsed);
 
-    const isReadonly = useScheduleViewSource().readonly;
+    const { isReadonly } = useScheduleViewSource();
     const activeColumns = useColumnStore((store) => store.activeColumns);
     const activeTab = useActiveTab();
 

@@ -60,7 +60,7 @@ interface SectionTableBodyRowColorStripProps {
 export const SectionTableBodyRowColorStrip = memo(({ section, term, visible }: SectionTableBodyRowColorStripProps) => {
     const isMobile = useIsMobile();
     const scheduleSource = useScheduleViewSource();
-    const isReadonly = scheduleSource.readonly;
+    const { isReadonly } = scheduleSource;
     const clickable = !isMobile && visible && !isReadonly;
 
     const sectionColor = useSectionThemeStore((s) => s.sectionColor);
