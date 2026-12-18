@@ -88,12 +88,12 @@ export function AddedCourses() {
     );
 
     useEffect(() => {
-        // The skeleton blueprint caches the user's own schedule, so it always reads from AppStore.
         // Persist whatever's already in AppStore at mount, in case it was
         // populated before this component mounted and no change event fires
         // later. Skip when both lists are empty so a stale blueprint from a
         // previous session isn't cleared before loadSchedule has a chance to
-        // populate AppStore.
+        // populate AppStore. The skeleton blueprint caches the user's own
+        // schedule, so it always reads from AppStore.
         if (AppStore.getCurrentCourses().length > 0 || AppStore.getCurrentCustomEvents().length > 0) {
             persistFromAppStore();
         }
