@@ -1,0 +1,8 @@
+[settings]
+idiomatic_version_file_enable_tools = ["node", "pnpm"]
+
+[tasks.setup]
+description = "Set up or verify the development environment"
+run = "pnpm run setup"
+raw = true
+quiet = true
