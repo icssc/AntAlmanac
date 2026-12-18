@@ -9,6 +9,7 @@ import { Signout } from '$components/Header/Signout';
 import { BLUE } from '$src/globals';
 import { useSessionStore } from '$stores/SessionStore';
 import { AppBar, Box, Stack } from '@mui/material';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 export function Header() {
@@ -22,6 +23,9 @@ export function Header() {
         setOpenSignoutDialog(false);
         window.location.reload();
     };
+
+    const pathName = usePathname();
+    const isSchedulerPage = pathName == '/' || pathName == 'added' || pathName == 'map';
 
     return (
         <Box
@@ -57,8 +61,12 @@ export function Header() {
                     </Stack>
 
                     <Stack direction="row" alignItems="center">
-                        <Import key="studylist" />
-                        <Save />
+                        {isSchedulerPage && (
+                            <>
+                                <Import key="studylist" />
+                                <Save />
+                            </>
+                        )}
                         {sessionIsValid ? <Signout onLogoutComplete={handleLogoutComplete} /> : <Signin />}
                     </Stack>
 
