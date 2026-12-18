@@ -106,19 +106,24 @@ export function AddedCourses() {
     }, []);
 
     useEffect(() => {
-        const syncFromSource = () => {
+        const syncCourses = () => {
             setCourses([...scheduleSource.getCurrentCourses()]);
-            setScheduleNames(scheduleSource.getScheduleNames());
             setScheduleIndex(scheduleSource.getCurrentScheduleIndex());
         };
 
-        syncFromSource();
+        syncCourses();
 
-        return scheduleSource.subscribe(syncFromSource, [
-            'addedCoursesChange',
-            'currentScheduleIndexChange',
-            'scheduleNamesChange',
-        ]);
+        return scheduleSource.subscribe(syncCourses, ['addedCoursesChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource]);
+
+    useEffect(() => {
+        const syncScheduleNames = () => {
+            setScheduleNames(scheduleSource.getScheduleNames());
+        };
+
+        syncScheduleNames();
+
+        return scheduleSource.subscribe(syncScheduleNames, ['scheduleNamesChange']);
     }, [scheduleSource]);
 
     const scheduleUnits = useMemo(() => {
