@@ -80,7 +80,7 @@ export function EnrollmentHistoryPopover({
             ? `${currEnrollmentHistory.term.shortName} | ${sectionType} | ${currEnrollmentHistory.sectionCode}`
             : `${selectedTerm.shortName} | ${sectionType}`;
 
-    const terms = sortedTerms ?? [];
+    const terms = useMemo(() => sortedTerms ?? [], [sortedTerms]);
     const termIndex = terms.findIndex((t) => t.shortName === selectedTerm.shortName);
     const canGoBack = termIndex > 0;
     const canGoForward = termIndex >= 0 && termIndex < terms.length - 1;
