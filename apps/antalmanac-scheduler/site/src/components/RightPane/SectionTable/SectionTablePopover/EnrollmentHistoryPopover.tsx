@@ -3,12 +3,13 @@ import { useIsMobile } from '$hooks/useIsMobile';
 import { trpcReact } from '$lib/api/trpc';
 import { parseAndSortEnrollmentHistory, sortOldestTermsFirst } from '$lib/enrollmentHistory';
 import { getRenamedCoursesLabel } from '$lib/renames/utils';
+import { canTermEnrollmentChange } from '$lib/termHelpers';
 import { ArrowBack, ArrowForward } from '@mui/icons-material';
 import { Box, Card, CardContent, CardHeader, IconButton, Skeleton, Tooltip, Typography } from '@mui/material';
 import type { AATerm } from '@packages/antalmanac-types';
 import type { WebsocSectionType } from '@packages/anteater-api/types';
 import dynamic from 'next/dynamic';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const EnrollmentHistoryPopoverChart = dynamic(
     () => import('./EnrollmentHistoryPopoverChart').then((m) => ({ default: m.EnrollmentHistoryPopoverChart })),
@@ -42,9 +43,24 @@ export function EnrollmentHistoryPopover({
 
     const [selectedTerm, setSelectedTerm] = useState(term);
 
-    const { data: enrollmentHistory, isLoading: loading } = trpcReact.enrollHist.get.useQuery(
-        { department, courseNumber, sectionType, year: selectedTerm.year, quarter: selectedTerm.quarter },
-        { select: parseAndSortEnrollmentHistory }
+    const isClickedTerm = selectedTerm.shortName === term.shortName;
+    const {
+        data: enrollmentHistory,
+        isLoading: loading,
+        isError,
+    } = trpcReact.enrollHist.get.useQuery(
+        {
+            department,
+            courseNumber,
+            sectionType,
+            year: selectedTerm.year,
+            quarter: selectedTerm.quarter,
+            sectionCode: isClickedTerm ? sectionCode : undefined,
+        },
+        {
+            select: parseAndSortEnrollmentHistory,
+            staleTime: canTermEnrollmentChange(selectedTerm) ? undefined : Infinity,
+        }
     );
 
     const isMobile = useIsMobile();
@@ -62,12 +78,33 @@ export function EnrollmentHistoryPopover({
     const subheader =
         currEnrollmentHistory != null
             ? `${currEnrollmentHistory.term.shortName} | ${sectionType} | ${currEnrollmentHistory.sectionCode}`
-            : null;
+            : `${selectedTerm.shortName} | ${sectionType}`;
 
     const terms = sortedTerms ?? [];
     const termIndex = terms.findIndex((t) => t.shortName === selectedTerm.shortName);
     const canGoBack = termIndex > 0;
     const canGoForward = termIndex >= 0 && termIndex < terms.length - 1;
+
+    const utils = trpcReact.useUtils();
+
+    useEffect(() => {
+        if (termIndex < 0) {
+            return;
+        }
+        for (const t of [terms[termIndex - 1], terms[termIndex + 1]]) {
+            if (t) {
+                void utils.enrollHist.get.prefetch({
+                    department,
+                    courseNumber,
+                    sectionType,
+                    year: t.year,
+                    quarter: t.quarter,
+                    sectionCode: t.shortName === term.shortName ? sectionCode : undefined,
+                });
+            }
+        }
+    }, [termIndex, terms, utils, department, courseNumber, sectionType, term, sectionCode]);
+
     const handleBack = () => {
         if (canGoBack) setSelectedTerm(terms[termIndex - 1]);
     };
@@ -112,6 +149,12 @@ export function EnrollmentHistoryPopover({
                     <Box sx={{ width, height }}>
                         <Skeleton variant="rectangular" animation="wave" height="100%" width="100%" />
                     </Box>
+                ) : isError ? (
+                    <Box sx={{ width, height }}>
+                        <Typography variant="body1" sx={{ color: (theme) => theme.vars.palette.text.secondary }}>
+                            Couldn't load enrollment history. Please try again.
+                        </Typography>
+                    </Box>
                 ) : enrollmentHistory == null || !enrollmentHistory.length ? (
                     <Box
                         sx={{
@@ -125,7 +168,7 @@ export function EnrollmentHistoryPopover({
                         }}
                     >
                         <Typography variant="body1" sx={{ color: (theme) => theme.vars.palette.text.secondary }}>
-                            No enrollment data found for this course
+                            No enrollment data found for this term
                         </Typography>
                     </Box>
                 ) : (
