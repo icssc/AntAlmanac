@@ -1,15 +1,14 @@
 import { SectionTablePopoverSubheader } from '$components/RightPane/SectionTable/SectionTablePopover/SectionTablePopoverSubheader';
 import { useIsMobile } from '$hooks/useIsMobile';
 import { trpcReact } from '$lib/api/trpc';
-import { type EnrollmentHistory, parseAndSortEnrollmentHistory } from '$lib/enrollmentHistory';
+import { parseAndSortEnrollmentHistory, sortOldestTermsFirst } from '$lib/enrollmentHistory';
 import { getRenamedCoursesLabel } from '$lib/renames/utils';
-import { scheduleSectionKey } from '$stores/scheduleHelpers';
 import { ArrowBack, ArrowForward } from '@mui/icons-material';
 import { Box, Card, CardContent, CardHeader, IconButton, Skeleton, Tooltip, Typography } from '@mui/material';
 import type { AATerm } from '@packages/antalmanac-types';
 import type { WebsocSectionType } from '@packages/anteater-api/types';
 import dynamic from 'next/dynamic';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 const EnrollmentHistoryPopoverChart = dynamic(
     () => import('./EnrollmentHistoryPopoverChart').then((m) => ({ default: m.EnrollmentHistoryPopoverChart })),
@@ -27,10 +26,6 @@ interface EnrollmentHistoryPopoverProps {
     sectionCode: string;
 }
 
-function graphKey(enrollment: EnrollmentHistory) {
-    return scheduleSectionKey(enrollment.term, enrollment.sectionCode);
-}
-
 export function EnrollmentHistoryPopover({
     sectionType,
     department,
@@ -40,11 +35,17 @@ export function EnrollmentHistoryPopover({
 }: EnrollmentHistoryPopoverProps) {
     const predecessorLabel = getRenamedCoursesLabel(department, courseNumber);
 
+    const { data: sortedTerms } = trpcReact.enrollHist.terms.useQuery(
+        { department, courseNumber },
+        { select: sortOldestTermsFirst }
+    );
+
+    const [selectedTerm, setSelectedTerm] = useState(term);
+
     const { data: enrollmentHistory, isLoading: loading } = trpcReact.enrollHist.get.useQuery(
-        { department, courseNumber, sectionType },
+        { department, courseNumber, sectionType, year: selectedTerm.year, quarter: selectedTerm.quarter },
         { select: parseAndSortEnrollmentHistory }
     );
-    const [selectedGraphKey, setSelectedGraphKey] = useState<string>();
 
     const isMobile = useIsMobile();
 
@@ -52,24 +53,9 @@ export function EnrollmentHistoryPopover({
     const height = isMobile ? 180 : 240;
 
     const activeGraphIndex = useMemo(() => {
-        if (!enrollmentHistory?.length) {
-            return 0;
-        }
-
-        if (selectedGraphKey) {
-            const selectedIndex = enrollmentHistory.findIndex(
-                (enrollment) => graphKey(enrollment) === selectedGraphKey
-            );
-
-            if (selectedIndex >= 0) {
-                return selectedIndex;
-            }
-        }
-        const matchIndex = enrollmentHistory.findIndex(
-            (e) => e.term.shortName === term.shortName && e.sectionCode === sectionCode
-        );
-        return matchIndex >= 0 ? matchIndex : enrollmentHistory.length - 1;
-    }, [enrollmentHistory, sectionCode, selectedGraphKey, term]);
+        const i = enrollmentHistory?.findIndex((e) => e.sectionCode === sectionCode) ?? -1;
+        return i >= 0 ? i : 0;
+    }, [enrollmentHistory, sectionCode]);
 
     const title = `${department} ${courseNumber}`;
     const currEnrollmentHistory = enrollmentHistory?.at(activeGraphIndex);
@@ -78,39 +64,30 @@ export function EnrollmentHistoryPopover({
             ? `${currEnrollmentHistory.term.shortName} | ${sectionType} | ${currEnrollmentHistory.sectionCode}`
             : null;
 
-    const handleBack = useCallback(() => {
-        if (!enrollmentHistory?.length || activeGraphIndex === 0) {
-            return;
-        }
-        setSelectedGraphKey(graphKey(enrollmentHistory[activeGraphIndex - 1]));
-    }, [activeGraphIndex, enrollmentHistory]);
+    const terms = sortedTerms ?? [];
+    const termIndex = terms.findIndex((t) => t.shortName === selectedTerm.shortName);
+    const canGoBack = termIndex > 0;
+    const canGoForward = termIndex >= 0 && termIndex < terms.length - 1;
+    const handleBack = () => {
+        if (canGoBack) setSelectedTerm(terms[termIndex - 1]);
+    };
 
-    const handleForward = useCallback(() => {
-        if (!enrollmentHistory?.length || activeGraphIndex === enrollmentHistory.length - 1) {
-            return;
-        }
-        setSelectedGraphKey(graphKey(enrollmentHistory[activeGraphIndex + 1]));
-    }, [activeGraphIndex, enrollmentHistory]);
-
-    const historyCount = enrollmentHistory?.length ?? 0;
-    const navDisabled = loading || historyCount === 0;
+    const handleForward = () => {
+        if (canGoForward) setSelectedTerm(terms[termIndex + 1]);
+    };
 
     const headerAction = (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Tooltip title="Older Graph">
                 <span>
-                    <IconButton size="small" onClick={handleBack} disabled={navDisabled || activeGraphIndex === 0}>
+                    <IconButton size="small" onClick={handleBack} disabled={loading || !canGoBack}>
                         <ArrowBack />
                     </IconButton>
                 </span>
             </Tooltip>
             <Tooltip title="Newer Graph">
                 <span>
-                    <IconButton
-                        size="small"
-                        onClick={handleForward}
-                        disabled={navDisabled || activeGraphIndex >= historyCount - 1}
-                    >
+                    <IconButton size="small" onClick={handleForward} disabled={loading || !canGoForward}>
                         <ArrowForward />
                     </IconButton>
                 </span>
@@ -148,7 +125,7 @@ export function EnrollmentHistoryPopover({
                         }}
                     >
                         <Typography variant="body1" sx={{ color: (theme) => theme.vars.palette.text.secondary }}>
-                            No past enrollment data found for this course
+                            No enrollment data found for this course
                         </Typography>
                     </Box>
                 ) : (
