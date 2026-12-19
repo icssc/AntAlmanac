@@ -1,6 +1,6 @@
 'use client';
 
-import { BLUE, DARK_PAPER_BG, LIGHT_BLUE } from '$src/globals';
+import { BLUE, DARK_DEFAULT_BG, DARK_PAPER_BG, LIGHT_BLUE, LIGHT_DEFAULT_BG } from '$src/globals';
 import { CssBaseline, type PaletteOptions } from '@mui/material';
 import { ThemeProvider, type ThemeVars, createTheme } from '@mui/material/styles';
 import { Roboto } from 'next/font/google';
@@ -11,21 +11,27 @@ const roboto = Roboto({
     display: 'swap',
 });
 
+/** Light-mode primary text. Shared by the palette and the secondary button override. */
+const LIGHT_TEXT = '#212529';
+
+/** Light-mode border and hover grey. Shared by the settings segments and the secondary button hover. */
+const LIGHT_GREY_HOVER = '#d3d4d5';
+
 const lightPalette: PaletteOptions = {
     primary: { main: BLUE, contrastText: '#fff' },
     secondary: { main: BLUE },
     settingsSegment: {
-        border: '#d3d4d5',
+        border: LIGHT_GREY_HOVER,
         background: '#f8f9fa',
-        hoverBackground: '#d3d4d5',
+        hoverBackground: LIGHT_GREY_HOVER,
     },
     background: {
-        default: '#f5f6fc',
+        default: LIGHT_DEFAULT_BG,
         paper: '#fff',
         elevated: '#fff',
     },
     text: {
-        primary: '#212529',
+        primary: LIGHT_TEXT,
         secondary: '#606166',
     },
     error: {
@@ -53,7 +59,7 @@ const darkPalette: PaletteOptions = {
         hoverBackground: '#424649',
     },
     background: {
-        default: '#1E1E1E',
+        default: DARK_DEFAULT_BG,
         paper: DARK_PAPER_BG,
         elevated: DARK_PAPER_BG,
     },
@@ -159,9 +165,9 @@ const appTheme = createTheme({
                     ...(ownerState.variant === 'contained' &&
                         ownerState.color === 'secondary' && {
                             backgroundColor: '#E0E0E0',
-                            color: '#212529',
+                            color: LIGHT_TEXT,
                             ':hover': {
-                                backgroundColor: '#D5D5D5',
+                                backgroundColor: LIGHT_GREY_HOVER,
                             },
                         }),
                 }),

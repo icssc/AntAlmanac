@@ -1,6 +1,5 @@
 :root {
     --grey-light-theme: #8d8d8d;
-    --background-grey-light-theme: #e0e0e0;
 }
 
 .dependency-list-branch {
@@ -199,7 +198,7 @@
 
 .missing-tree {
     padding: 1em;
-    background-color: #f5f5f5;
+    background-color: var(--mui-palette-background-default);
     margin-top: 2em;
 }
 
