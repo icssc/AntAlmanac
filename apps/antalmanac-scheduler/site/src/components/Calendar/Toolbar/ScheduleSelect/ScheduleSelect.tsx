@@ -75,9 +75,17 @@ export function SelectSchedulePopover() {
     };
 
     useEffect(() => {
-        const syncFromSource = () => {
+        const syncScheduleIndex = () => {
             setCurrentScheduleIndex(scheduleSource.getCurrentScheduleIndex());
+        };
 
+        syncScheduleIndex();
+
+        return scheduleSource.subscribe(syncScheduleIndex, ['currentScheduleIndexChange']);
+    }, [scheduleSource]);
+
+    useEffect(() => {
+        const syncScheduleNames = () => {
             const names = scheduleSource.getScheduleNames();
             setScheduleMapping((prev) => {
                 // After a drag-reorder the list already matches. Keep its item ids stable so the drag animation doesn't jump.
@@ -86,9 +94,9 @@ export function SelectSchedulePopover() {
             });
         };
 
-        syncFromSource();
+        syncScheduleNames();
 
-        return scheduleSource.subscribe(syncFromSource, ['currentScheduleIndexChange', 'scheduleNamesChange']);
+        return scheduleSource.subscribe(syncScheduleNames, ['scheduleNamesChange']);
     }, [scheduleSource]);
 
     const scheduleMappingToUse = fallbackMode ? fallbackScheduleMapping : scheduleMapping;
