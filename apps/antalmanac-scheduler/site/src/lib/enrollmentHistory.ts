@@ -1,4 +1,4 @@
-import { getTermByYearAndQuarter, termData } from '$lib/term';
+import { getTermByShortName, getTermByYearAndQuarter, termData } from '$lib/term';
 import type { AATerm } from '@packages/antalmanac-types';
 import type { EnrollmentHistoryEntry } from '@packages/anteater-api/types';
 
@@ -45,4 +45,11 @@ export function parseAndSortEnrollmentHistory(res: EnrollmentHistoryEntry[]): En
     return parsed.sort((a, b) => {
         return termShortNames.indexOf(b.term.shortName) - termShortNames.indexOf(a.term.shortName);
     });
+}
+
+export function sortOldestTermsFirst(shortNames: string[]): AATerm[] {
+    return shortNames
+        .map(getTermByShortName)
+        .filter((t): t is AATerm => t !== undefined)
+        .sort((a, b) => termShortNames.indexOf(b.shortName) - termShortNames.indexOf(a.shortName));
 }
