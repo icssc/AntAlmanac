@@ -1,7 +1,8 @@
 import { aapiClient, aapiProcedure } from '$backend/lib/aapi';
 import { router } from '$backend/trpc';
 import { getRenamedCoursesIdentifiers } from '$lib/renames/utils';
-import { WebsocSectionTypeSchema } from '@packages/antalmanac-types';
+import { QuarterSchema, WebsocSectionTypeSchema } from '@packages/antalmanac-types';
+import { AAPIError } from '@packages/anteater-api/client';
 import type { EnrollmentHistoryEntry } from '@packages/anteater-api/types';
 import { z } from 'zod';
 
@@ -12,10 +13,12 @@ const enrollHistRouter = router({
                 department: z.string(),
                 courseNumber: z.string(),
                 sectionType: WebsocSectionTypeSchema,
+                year: z.string(),
+                quarter: QuarterSchema,
             })
         )
         .query(async ({ input }): Promise<EnrollmentHistoryEntry[]> => {
-            const { department, courseNumber, sectionType } = input;
+            const { department, courseNumber, sectionType, year, quarter } = input;
             const identifiers = getRenamedCoursesIdentifiers(department, courseNumber);
 
             const results = await Promise.all(
@@ -24,12 +27,38 @@ const enrollHistRouter = router({
                         department: ci.deptCode,
                         courseNumber: ci.courseNumber,
                         sectionType,
+                        year,
+                        quarter,
                     })
                 )
             );
 
             // FIXME: remove this filter once the API stops returning entries with empty date arrays
             return results.flat().filter((x: EnrollmentHistoryEntry) => x.dates.length);
+        }),
+
+    terms: aapiProcedure
+        .input(
+            z.object({
+                department: z.string(),
+                courseNumber: z.string(),
+            })
+        )
+        .query(async ({ input }): Promise<string[]> => {
+            const { department, courseNumber } = input;
+            const identifiers = getRenamedCoursesIdentifiers(department, courseNumber);
+            const terms = await Promise.all(
+                identifiers.map(({ courseId }) =>
+                    aapiClient.courses.get(courseId).then(
+                        (c) => c.terms,
+                        (e) => {
+                            if (e instanceof AAPIError && e.status === 404) return [];
+                            throw e;
+                        }
+                    )
+                )
+            );
+            return [...new Set(terms.flat())];
         }),
 });
 
