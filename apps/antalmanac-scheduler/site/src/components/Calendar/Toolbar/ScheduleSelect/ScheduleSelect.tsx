@@ -59,7 +59,7 @@ export function SelectSchedulePopover() {
         setAnchorEl(null);
     }, []);
 
-    const handleScheduleChange = (index: number) => {
+    const handleChangeSchedule = (index: number) => {
         logAnalytics(postHog, {
             category: analyticsEnum.calendar,
             action: analyticsEnum.calendar.actions.CHANGE_SCHEDULE,
@@ -200,7 +200,7 @@ export function SelectSchedulePopover() {
                                                                 ? theme.vars.palette.action.selected
                                                                 : undefined,
                                                     }}
-                                                    onClick={() => handleScheduleChange(index)}
+                                                    onClick={() => handleChangeSchedule(index)}
                                                 >
                                                     <Typography
                                                         overflow="hidden"
