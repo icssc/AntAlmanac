@@ -10,7 +10,7 @@ import { useFallbackStore } from '$stores/FallbackStore';
 import { ArrowDropDown as ArrowDropDownIcon } from '@mui/icons-material';
 import { Box, Button, Popover, Tooltip, Typography, useTheme } from '@mui/material';
 import { usePostHog } from 'posthog-js/react';
-import { type MouseEvent, useCallback, useEffect, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 // TODO: maybe these widths should be dynamic based on i.e. the viewport width?
@@ -40,6 +40,7 @@ export function SelectSchedulePopover() {
     const { isReadonly } = scheduleSource;
     const [currentScheduleIndex, setCurrentScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
     const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems(scheduleSource.getScheduleNames()));
+    const isReorderingRef = useRef(false);
     const { fallbackMode, getFallbackScheduleNames } = useFallbackStore(
         useShallow((store) => ({
             fallbackMode: store.fallbackMode,
@@ -71,7 +72,13 @@ export function SelectSchedulePopover() {
             return;
         }
         setScheduleMapping(schedules);
-        AppStore.reorderSchedule(activeIndex, overIndex);
+
+        isReorderingRef.current = true;
+        try {
+            AppStore.reorderSchedule(activeIndex, overIndex);
+        } finally {
+            isReorderingRef.current = false;
+        }
     };
 
     useEffect(() => {
@@ -86,12 +93,10 @@ export function SelectSchedulePopover() {
 
     useEffect(() => {
         const syncScheduleNames = () => {
-            const names = scheduleSource.getScheduleNames();
-            setScheduleMapping((prev) => {
-                // After a drag-reorder the list already matches. Keep its item ids stable so the drag animation doesn't jump.
-                const isUnchanged = prev.length === names.length && prev.every((item, i) => item.name === names[i]);
-                return isUnchanged ? prev : getScheduleItems(names);
-            });
+            if (isReorderingRef.current) {
+                return;
+            }
+            setScheduleMapping(getScheduleItems(scheduleSource.getScheduleNames()));
         };
 
         syncScheduleNames();
