@@ -9,12 +9,13 @@ import { Signout } from '$components/Header/Signout';
 import { BLUE } from '$src/globals';
 import { useSessionStore } from '$stores/SessionStore';
 import { AppBar, Box, Stack } from '@mui/material';
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
-const HIDDEN_IMPORT_SAVE_PATHS = ['/calendar', '/added', '/map'];
+interface HeaderProps {
+    hideImportSave?: boolean;
+}
 
-export function Header() {
+export function Header({ hideImportSave = false }: HeaderProps) {
     const [openSignoutDialog, setOpenSignoutDialog] = useState(false);
     const sessionIsValid = useSessionStore((store) => store.sessionIsValid);
     const handleLogoutComplete = () => {
@@ -26,8 +27,7 @@ export function Header() {
         window.location.reload();
     };
 
-    const pathName = usePathname();
-    const showImportSave = !HIDDEN_IMPORT_SAVE_PATHS.includes(pathName);
+    const showImportSave = !hideImportSave;
 
     return (
         <Box

@@ -7,7 +7,7 @@ export default function NotFound() {
     return (
         <>
             <AuthInitializer />
-            <Header />
+            <Header hideImportSave />
             <NotFoundContent buttonText="Go to Schedule" buttonHref="/" />
         </>
     );
