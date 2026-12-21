@@ -12,7 +12,13 @@ import { AppBar, Box, Stack } from '@mui/material';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
-export function Header() {
+const DEFAULT_IMPORT_SAVE_PATHS = ['/calendar', '/added', '/map'];
+
+interface HeaderProps {
+    showImportSaveOnPaths?: readonly string[];
+}
+
+export function Header({ showImportSaveOnPaths = DEFAULT_IMPORT_SAVE_PATHS }: HeaderProps = {}) {
     const [openSignoutDialog, setOpenSignoutDialog] = useState(false);
     const sessionIsValid = useSessionStore((store) => store.sessionIsValid);
     const handleLogoutComplete = () => {
@@ -25,7 +31,7 @@ export function Header() {
     };
 
     const pathName = usePathname();
-    const isSchedulerPage = pathName == '/' || pathName == 'added' || pathName == 'map';
+    const isSchedulerPage = showImportSaveOnPaths.includes(pathName);
 
     return (
         <Box
