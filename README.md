@@ -243,6 +243,7 @@ anything tagged _(optional locally)_ - maps, analytics, and the Planner integrat
     - `BETTER_AUTH_URL` - URL used for OAuth (automatically set based on stage)
     - `BETTER_AUTH_SECRET` - OAuth secret key, you can [generate one here](https://better-auth.com/docs/installation#set-environment-variables)
     - `NEXT_PUBLIC_BASE_URL` - Base URL of the site (automatically set based on stage)
+    - `ANTEATER_API_URL` _(optional)_ - Overrides the default Anteater API base URL
 - Planner
     - `PUBLIC_API_URL` - Anteater API URL
     - `PRODUCTION_DOMAIN` - Domain for current deployment

@@ -6,6 +6,22 @@ import type { HourMinute } from '@packages/anteater-api/types';
 
 export const COURSE_WEEK_DAYS = WEBSOC_DAYS;
 
+/**
+ * The normal (non-Finals) calendar is a recurring week view, so only weekday and time of day
+ * matter, not the real month or year. All events are placed in the one week: January 2018.
+ * January 1, 2018 is a Monday, so the day of month equals weekday index.
+ * (0 = Sunday, which is December 31, 2017). Months are 0-indexed, so January is 0.
+ */
+const CALENDAR_YEAR = 2018;
+const CALENDAR_MONTH = 0;
+
+export function getCalendarDate(dayIndex: number, hours = 0, minutes = 0): Date {
+    return new Date(CALENDAR_YEAR, CALENDAR_MONTH, dayIndex, hours, minutes);
+}
+
+// Monday of the calendar week.
+export const CALENDAR_BASE_DATE = getCalendarDate(1);
+
 const FINALS_WEEK_DAYS = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
 function getLocation(location: string): Location {
@@ -79,8 +95,8 @@ export const calendarizeCourseEvents = (currentCourses: AACourseWithTerm[] = [])
                         instructors: section.instructors,
                         sectionCode: section.sectionCode,
                         sectionType: section.sectionType,
-                        start: new Date(2018, 0, dayIndex, startHour, startMin),
-                        end: new Date(2018, 0, dayIndex, endHour, endMin),
+                        start: getCalendarDate(dayIndex, startHour, startMin),
+                        end: getCalendarDate(dayIndex, endHour, endMin),
                         finalExam: finalExamField,
                         eventKind: 'course',
                     });
@@ -173,9 +189,9 @@ export function calendarizeCustomEvents(currentCustomEvents: RepeatingCustomEven
             return {
                 customEventID: customEvent.customEventID,
                 color: customEvent.color ?? '#000000',
-                start: new Date(2018, 0, dayIndex, startHour, startMin),
+                start: getCalendarDate(dayIndex, startHour, startMin),
                 eventKind: 'custom',
-                end: new Date(2018, 0, dayIndex, endHour, endMin),
+                end: getCalendarDate(dayIndex, endHour, endMin),
                 title: customEvent.title,
                 building: customEvent.building ?? '',
                 notes: customEvent.notes ?? '',
