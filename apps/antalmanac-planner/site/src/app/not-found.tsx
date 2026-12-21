@@ -1,5 +1,5 @@
-import Error from '../component/Error/Error';
+import { NotFoundContent } from '../../../../antalmanac/src/components/NotFoundContent';
 
 export default function NotFound() {
-    return <Error />;
+    return <NotFoundContent buttonText="Go to Roadmap" buttonHref="/planner" />;
 }

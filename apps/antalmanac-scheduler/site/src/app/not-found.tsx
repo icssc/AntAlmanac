@@ -1,13 +1,14 @@
 import { AuthInitializer } from '$components/AuthInitializer';
-import { Error } from '$components/Error/Error';
 import { Header } from '$components/Header/Header';
+
+import { NotFoundContent } from '../../../../antalmanac/src/components/NotFoundContent';
 
 export default function NotFound() {
     return (
         <>
             <AuthInitializer />
             <Header />
-            <Error />
+            <NotFoundContent buttonText="Go to Schedule" buttonHref="/" />
         </>
     );
 }
