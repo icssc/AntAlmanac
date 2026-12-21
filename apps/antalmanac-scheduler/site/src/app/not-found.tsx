@@ -7,7 +7,7 @@ export default function NotFound() {
     return (
         <>
             <AuthInitializer />
-            <Header showImportSaveOnPaths={['/added', '/calendar', '/map']} />
+            <Header />
             <NotFoundContent buttonText="Go to Schedule" buttonHref="/" />
         </>
     );

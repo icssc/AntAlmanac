@@ -1,1 +1,5 @@
-export { SiteNotFound as default } from '@antalmanac-planner/site/src/app/SiteNotFound';
+import { NotFoundContent } from '../../components/NotFoundContent';
+
+export default function NotFound() {
+    return <NotFoundContent buttonText="Go to Roadmap" buttonHref="/planner" />;
+}
