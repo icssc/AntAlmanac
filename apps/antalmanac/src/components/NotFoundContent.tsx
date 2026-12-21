@@ -3,6 +3,8 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Image from 'next/image';
 
+import noResultsImage from '../assets/no-results-crop.webp';
+
 import './NotFoundContent.scss';
 
 interface NotFoundContentProps {
@@ -14,7 +16,7 @@ interface NotFoundContentProps {
 export function NotFoundContent({ buttonText, buttonHref, message }: NotFoundContentProps) {
     return (
         <Box className="not-found-content">
-            <Image src="/no-results-crop.webp" width={334} height={164} alt="no results" preload />
+            <Image src={noResultsImage} width={334} height={164} alt="no results" preload />
             <Typography variant="h5" component="h1" gutterBottom>
                 404 PAGE NOT FOUND
             </Typography>
