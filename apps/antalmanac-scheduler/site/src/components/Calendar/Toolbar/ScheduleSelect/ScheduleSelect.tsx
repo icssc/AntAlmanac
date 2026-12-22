@@ -5,12 +5,13 @@ import { RenameScheduleButton } from '$components/Calendar/Toolbar/ScheduleSelec
 import { SortableList } from '$components/drag-and-drop/SortableList';
 import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
 import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
+import type { ScheduleViewSource } from '$lib/schedule/ScheduleViewSource';
 import AppStore from '$stores/AppStore';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { ArrowDropDown as ArrowDropDownIcon } from '@mui/icons-material';
 import { Box, Button, Popover, Tooltip, Typography, useTheme } from '@mui/material';
 import { usePostHog } from 'posthog-js/react';
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 // TODO: maybe these widths should be dynamic based on i.e. the viewport width?
@@ -18,14 +19,24 @@ const scheduleSelectButtonMinWidth = 100;
 const scheduleSelectButtonMaxWidth = 150;
 
 type ScheduleItem = {
-    id: number;
+    id: string;
     name: string;
 };
 
 const getScheduleItemId = (item: ScheduleItem) => item.id;
 
-function getScheduleItems(scheduleNames: string[]): ScheduleItem[] {
-    return scheduleNames.map((name, index) => ({ id: index, name }));
+/**
+ * Ids follow the schedule (not its index) so dnd-kit's drop animation and focus land on the moved item.
+ */
+function getScheduleItems(scheduleSource: ScheduleViewSource): ScheduleItem[] {
+    return scheduleSource.getScheduleNames().map((name, index) => ({
+        id: scheduleSource.schedule.getScheduleId(index) ?? String(index),
+        name,
+    }));
+}
+
+function getFallbackScheduleItems(scheduleNames: string[]): ScheduleItem[] {
+    return scheduleNames.map((name, index) => ({ id: `fallback-${index}`, name }));
 }
 
 /**
@@ -39,15 +50,14 @@ export function SelectSchedulePopover() {
     const scheduleSource = useScheduleViewSource();
     const { isReadonly } = scheduleSource;
     const [currentScheduleIndex, setCurrentScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
-    const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems(scheduleSource.getScheduleNames()));
-    const isReorderingRef = useRef(false);
+    const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems(scheduleSource));
     const { fallbackMode, getFallbackScheduleNames } = useFallbackStore(
         useShallow((store) => ({
             fallbackMode: store.fallbackMode,
             getFallbackScheduleNames: store.getFallbackScheduleNames,
         }))
     );
-    const fallbackScheduleMapping = getScheduleItems(getFallbackScheduleNames());
+    const fallbackScheduleMapping = getFallbackScheduleItems(getFallbackScheduleNames());
 
     const postHog = usePostHog();
 
@@ -67,18 +77,11 @@ export function SelectSchedulePopover() {
         scheduleSource.changeCurrentSchedule(index);
     };
 
-    const handleSortableListChange = (schedules: ScheduleItem[], activeIndex: number, overIndex: number) => {
+    const handleSortableListChange = (_schedules: ScheduleItem[], activeIndex: number, overIndex: number) => {
         if (isReadonly) {
             return;
         }
-        setScheduleMapping(schedules);
-
-        isReorderingRef.current = true;
-        try {
-            AppStore.reorderSchedule(activeIndex, overIndex);
-        } finally {
-            isReorderingRef.current = false;
-        }
+        AppStore.reorderSchedule(activeIndex, overIndex);
     };
 
     useEffect(() => {
@@ -93,10 +96,7 @@ export function SelectSchedulePopover() {
 
     useEffect(() => {
         const syncScheduleNames = () => {
-            if (isReorderingRef.current) {
-                return;
-            }
-            setScheduleMapping(getScheduleItems(scheduleSource.getScheduleNames()));
+            setScheduleMapping(getScheduleItems(scheduleSource));
         };
 
         syncScheduleNames();
