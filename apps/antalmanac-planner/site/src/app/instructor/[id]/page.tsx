@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 import { createServerSideTrpcCaller } from '../../../trpc';
 import ProfessorPage from '../ProfessorPage';
@@ -9,14 +10,16 @@ interface ProfessorPageParams {
     params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: ProfessorPageParams): Promise<Metadata> {
-    const id = decodeURIComponent((await params).id);
-
+const getProfessor = cache(async (id: string) => {
     const reqHeaders = await headers().then((h) => Object.fromEntries(h.entries()));
     const serverTrpc = createServerSideTrpcCaller(reqHeaders);
-    const professor = await serverTrpc.professors.get.query({ ucinetid: id });
+    return serverTrpc.professors.get.query({ ucinetid: id });
+});
 
-    if (!professor) return notFound();
+export async function generateMetadata({ params }: ProfessorPageParams): Promise<Metadata> {
+    const id = decodeURIComponent((await params).id);
+    const professor = await getProfessor(id);
+    if (!professor) return {};
 
     const title = professor.name;
     const description = `${professor.title} in ${professor.department}`;
@@ -28,6 +31,10 @@ export async function generateMetadata({ params }: ProfessorPageParams): Promise
 }
 
 const Page = async ({ params }: ProfessorPageParams) => {
-    return <ProfessorPage ucinetid={decodeURIComponent((await params).id)} />;
+    const id = decodeURIComponent((await params).id);
+    const professor = await getProfessor(id);
+    if (!professor) notFound();
+
+    return <ProfessorPage ucinetid={id} />;
 };
 export default Page;
