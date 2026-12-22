@@ -32,6 +32,7 @@ export interface ScheduleViewSource {
     readonly schedule: Schedules;
 
     getScheduleNames(): string[];
+    getScheduleId(index: number): string;
     getCurrentScheduleIndex(): number;
     getCurrentScheduleId(): string;
     getEventsInCalendar(): CalendarEvent[];

@@ -27,7 +27,7 @@ const getScheduleItemId = (item: ScheduleItem) => item.id;
 
 function getScheduleItems(scheduleSource: ScheduleViewSource): ScheduleItem[] {
     return scheduleSource.getScheduleNames().map((name, index) => ({
-        id: scheduleSource.schedule.getScheduleId(index) ?? String(index),
+        id: scheduleSource.getScheduleId(index),
         name,
     }));
 }

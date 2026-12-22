@@ -87,6 +87,10 @@ class AppStore extends EventEmitter implements ScheduleViewSource {
         return this.schedule.getCurrentScheduleId();
     }
 
+    getScheduleId(index: number) {
+        return this.schedule.getScheduleId(index);
+    }
+
     getAddedCourses() {
         return this.schedule.getAllCourses();
     }
