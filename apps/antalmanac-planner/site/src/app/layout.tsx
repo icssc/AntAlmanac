@@ -13,7 +13,6 @@ import AppProvider from '../component/AppProvider/AppProvider';
 import ChangelogModal from '../component/ChangelogModal/ChangelogModal';
 import { createServerSideTrpcCaller } from '../trpc';
 import { ANTALMANAC_PLANNER_TITLE, ANTALMANAC_PLANNER_DESCRIPTION } from './seo-constants';
-import { SeoContent } from './seo-content';
 
 const roboto = Roboto({
     subsets: ['latin'],
@@ -69,10 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                         <div id="root">
                             <AppHeader />
                             <div className="app-body">
-                                <div className="app-content">
-                                    <SeoContent />
-                                    {children}
-                                </div>
+                                <div className="app-content">{children}</div>
                                 <ChangelogModal />
                             </div>
                         </div>
