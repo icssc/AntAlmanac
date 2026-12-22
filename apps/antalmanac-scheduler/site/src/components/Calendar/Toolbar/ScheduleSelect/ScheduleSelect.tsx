@@ -25,9 +25,6 @@ type ScheduleItem = {
 
 const getScheduleItemId = (item: ScheduleItem) => item.id;
 
-/**
- * Ids follow the schedule (not its index) so dnd-kit's drop animation and focus land on the moved item.
- */
 function getScheduleItems(scheduleSource: ScheduleViewSource): ScheduleItem[] {
     return scheduleSource.getScheduleNames().map((name, index) => ({
         id: scheduleSource.schedule.getScheduleId(index) ?? String(index),
