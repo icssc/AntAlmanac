@@ -1,5 +1,5 @@
 import { updateScheduleNote } from '$actions/AppStoreActions';
-import AppStore from '$stores/AppStore';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { Box, TextField, Typography } from '@mui/material';
 import { SCHEDULE_NOTE_MAX_LENGTH } from '@packages/antalmanac-types';
@@ -13,44 +13,41 @@ export function ScheduleNoteBox() {
             getCurrentFallbackSchedule: store.getCurrentFallbackSchedule,
         }))
     );
+    const scheduleSource = useScheduleViewSource();
+    const { isReadonly } = scheduleSource;
+    const isDisabled = fallbackMode || isReadonly;
     const [scheduleNote, setScheduleNote] = useState(
         fallbackMode
-            ? getCurrentFallbackSchedule(AppStore.getCurrentScheduleIndex()).scheduleNote
-            : AppStore.getCurrentScheduleNote()
+            ? getCurrentFallbackSchedule(scheduleSource.getCurrentScheduleIndex()).scheduleNote
+            : scheduleSource.getCurrentScheduleNote()
     );
-    const [scheduleIndex, setScheduleIndex] = useState(() => AppStore.getCurrentScheduleIndex());
+    const [scheduleIndex, setScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
 
     const handleNoteChange = useCallback(
         (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+            if (isReadonly) {
+                return;
+            }
             setScheduleNote(event.target.value);
             updateScheduleNote(event.target.value, scheduleIndex);
         },
-        [scheduleIndex]
+        [scheduleIndex, isReadonly]
     );
 
     useEffect(() => {
-        const handleScheduleNoteChange = () => {
+        const syncFromSource = () => {
             const { fallbackMode, getCurrentFallbackSchedule } = useFallbackStore.getState();
-            if (fallbackMode) {
-                const idx = AppStore.getCurrentScheduleIndex();
-                setScheduleNote(getCurrentFallbackSchedule(idx).scheduleNote);
-            } else {
-                setScheduleNote(AppStore.getCurrentScheduleNote());
-            }
+            const index = scheduleSource.getCurrentScheduleIndex();
+            setScheduleIndex(index);
+            setScheduleNote(
+                fallbackMode ? getCurrentFallbackSchedule(index).scheduleNote : scheduleSource.getCurrentScheduleNote()
+            );
         };
 
-        const handleScheduleIndexChange = () => {
-            setScheduleIndex(AppStore.getCurrentScheduleIndex());
-        };
+        syncFromSource();
 
-        AppStore.on('scheduleNotesChange', handleScheduleNoteChange);
-        AppStore.on('currentScheduleIndexChange', handleScheduleIndexChange);
-
-        return () => {
-            AppStore.off('scheduleNotesChange', handleScheduleNoteChange);
-            AppStore.off('currentScheduleIndexChange', handleScheduleIndexChange);
-        };
-    }, []);
+        return scheduleSource.subscribe(syncFromSource, ['scheduleNotesChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource]);
 
     return (
         <Box>
@@ -60,12 +57,12 @@ export function ScheduleNoteBox() {
                 type="text"
                 color="secondary"
                 variant="filled"
-                label="Click here to start typing!"
+                label={isReadonly ? undefined : 'Click here to start typing!'}
                 onChange={handleNoteChange}
                 value={scheduleNote}
                 inputProps={{
                     maxLength: SCHEDULE_NOTE_MAX_LENGTH,
-                    style: { cursor: fallbackMode ? 'not-allowed' : 'text' },
+                    style: { cursor: isDisabled ? 'not-allowed' : 'text' },
                 }}
                 InputLabelProps={{
                     variant: 'filled',
@@ -73,10 +70,10 @@ export function ScheduleNoteBox() {
                 InputProps={{ disableUnderline: true }}
                 fullWidth
                 multiline
-                disabled={fallbackMode}
+                disabled={isDisabled}
                 sx={{
                     '& .MuiInputBase-root': {
-                        cursor: fallbackMode ? 'not-allowed' : 'text',
+                        cursor: isDisabled ? 'not-allowed' : 'text',
                     },
                 }}
             />
