@@ -238,11 +238,17 @@ function getMatchingGECategory(label: string) {
 
     // Refer to the RegEx constant to see what these match. There will either be an identifier OR number + title
     const [categoryIdentifier, categoryNumber, categoryTitle] = labelMatch.slice(1);
-
     const categoryEntries = Object.entries(GE_TITLE_MAP);
-    const filterFunction = categoryIdentifier
-        ? (title: GETitle) => title.startsWith(`GE ${categoryIdentifier}: `)
-        : (title: GETitle) => title === `GE ${categoryNumber}: ${categoryTitle}`;
+
+    let categoryNum = categoryIdentifier ?? categoryNumber;
+
+    // categoryNumber is "I" for both Ia and Ib, need to check title for "lower" or "upper"
+    if (categoryNum.toUpperCase() === 'I') {
+        if ((categoryTitle ?? '').toLowerCase().includes('lower')) categoryNum = 'Ia';
+        else if ((categoryTitle ?? '').toLowerCase().includes('upper')) categoryNum = 'Ib';
+        else return null;
+    }
+    const filterFunction = (title: GETitle) => title.startsWith(`GE ${categoryNum}: `);
 
     // key of the matching entry, if it exists
     return categoryEntries.find((ent: [string, GETitle]) => filterFunction(ent[1]))?.[0] ?? null;
