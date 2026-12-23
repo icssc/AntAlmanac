@@ -42,7 +42,7 @@ function getMarkerIcon(color = '', stackIndex = 1, label = '') {
                    position: absolute;
                    border-radius: 1.9rem 1.9rem 0;
                    transform: rotate(45deg);
-                   border: 1px solid #FFFFFF">
+                   border: 1px solid var(--mui-palette-common-white)">
              </span>
              <div style="position: absolute;
                          width: 1.75rem;
@@ -50,7 +50,7 @@ function getMarkerIcon(color = '', stackIndex = 1, label = '') {
                          left: -1rem;
                          top: -0.75rem;
                          text-align: center; 
-                         color: white" >
+                         color: var(--mui-palette-common-white)" >
                    ${label || ''}
              </div>
            </div>`,

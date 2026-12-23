@@ -1,6 +1,7 @@
 import { useIsDarkMode } from '$hooks/useIsDarkMode';
 import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
 import { saveAs } from '$lib/utils';
+import { DARK_DEFAULT_BG, LIGHT_DEFAULT_BG } from '$src/globals';
 import { Panorama } from '@mui/icons-material';
 import { IconButton, Tooltip } from '@mui/material';
 import { usePostHog } from 'posthog-js/react';
@@ -25,7 +26,7 @@ export function ScreenshotButton() {
                 const { default: html2canvas } = await import('html2canvas');
                 const canvas = await html2canvas(element, {
                     scale: 2.5,
-                    backgroundColor: isDark ? '#303030' : '#fafafa',
+                    backgroundColor: isDark ? DARK_DEFAULT_BG : LIGHT_DEFAULT_BG,
                 });
                 const imgRaw = canvas.toDataURL('image/png');
                 saveAs(imgRaw, 'Schedule.png');
