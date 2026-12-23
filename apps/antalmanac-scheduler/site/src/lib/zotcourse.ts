@@ -1,3 +1,4 @@
+import { DEFAULT_CUSTOM_EVENT_COLOR } from '$src/globals';
 import AppStore from '$stores/AppStore';
 import { type RepeatingCustomEvent } from '@packages/antalmanac-types';
 import { createId } from '@paralleldrive/cuid2';
@@ -31,7 +32,7 @@ export function processZotcourseResponse(data: ZotcourseSection[]): ZotcourseRes
             days: days.map((_, index) => event.dow.includes(index)),
             scheduleIndices: [AppStore.getCurrentScheduleIndex()],
             customEventID: createId(),
-            color: '#551a8b',
+            color: DEFAULT_CUSTOM_EVENT_COLOR,
         }));
 
     return { codes, customEvents };

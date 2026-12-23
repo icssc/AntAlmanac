@@ -1,10 +1,9 @@
 export const BLUE = '#305db7';
 export const LIGHT_BLUE = '#90B3F9';
+export const DEFAULT_CUSTOM_EVENT_COLOR = '#551a8b';
 
-/** Light-mode page background (behind the calendar and panes). */
 export const LIGHT_DEFAULT_BG = '#f5f6fc';
 
-/** Dark-mode page background (behind the calendar and panes). */
 export const DARK_DEFAULT_BG = '#1E1E1E';
 
 /** Dark-mode elevated surface (dialogs, popovers, menus). */

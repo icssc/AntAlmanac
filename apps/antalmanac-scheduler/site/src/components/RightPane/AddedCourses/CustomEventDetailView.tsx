@@ -5,6 +5,7 @@ import { ColorPicker } from '$components/ColorPicker';
 import analyticsEnum from '$lib/analytics/analytics';
 import buildingCatalogue from '$lib/locations/buildingCatalogue';
 import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
+import { DEFAULT_CUSTOM_EVENT_COLOR } from '$src/globals';
 import AppStore from '$stores/AppStore';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { useTimeFormatStore } from '$stores/SettingsStore';
@@ -90,7 +91,7 @@ export function CustomEventDetailView(props: CustomEventDetailViewProps) {
             {!disableActions && (
                 <CardActions disableSpacing={true}>
                     <ColorPicker
-                        color={customEvent.color ?? '#551a8b'}
+                        color={customEvent.color ?? DEFAULT_CUSTOM_EVENT_COLOR}
                         isCustomEvent={true}
                         customEventID={customEvent.customEventID}
                         analyticsCategory={analyticsEnum.addedClasses}

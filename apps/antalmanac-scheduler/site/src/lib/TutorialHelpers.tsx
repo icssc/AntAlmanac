@@ -78,8 +78,8 @@ function KbdCard(props: { children?: React.ReactNode }) {
         <div
             style={{
                 borderRadius: '0.25rem',
-                border: '1px solid #ccc',
-                backgroundColor: '#f7f7f7',
+                border: '1px solid var(--mui-palette-grey-400)',
+                backgroundColor: 'var(--mui-palette-grey-100)',
                 display: 'inline',
                 verticalAlign: 'middle',
                 textAlign: 'center',

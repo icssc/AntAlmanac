@@ -192,8 +192,8 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                           color: isSkeletonEvent(event)
                               ? 'transparent'
                               : colorContrastSufficient(event.color)
-                                ? 'white'
-                                : 'black',
+                                ? theme.vars.palette.common.white
+                                : theme.vars.palette.common.black,
                       };
 
             return isSkeletonEvent(event) ? { style, className: 'calendar-loading-event' } : { style };

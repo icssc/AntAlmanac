@@ -3,6 +3,7 @@ import { DaySelector } from '$components/Calendar/Toolbar/CustomEventDialog/DayS
 import { ScheduleSelector } from '$components/Calendar/Toolbar/CustomEventDialog/ScheduleSelector';
 import { BuildingSelect, type ExtendedBuilding } from '$components/inputs/BuildingSelect';
 import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
+import { DEFAULT_CUSTOM_EVENT_COLOR } from '$src/globals';
 import AppStore from '$stores/AppStore';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { normalizeCustomEventNotes } from '$stores/scheduleHelpers';
@@ -32,7 +33,7 @@ const defaultCustomEventValues = {
     start: '10:30',
     end: '15:30',
     title: '',
-    color: '#551a8b',
+    color: DEFAULT_CUSTOM_EVENT_COLOR,
     days: [false, false, false, false, false, false, false],
     building: undefined,
     notes: '',
@@ -144,7 +145,7 @@ export function CustomEventDialog(props: CustomEventDialogProps) {
         if (!days.some((day) => day) || scheduleIndices.length === 0) return;
 
         const newCustomEvent: RepeatingCustomEvent = {
-            color: props.customEvent?.color ?? '#551a8b',
+            color: props.customEvent?.color ?? DEFAULT_CUSTOM_EVENT_COLOR,
             title: title,
             days: days,
             start: start,

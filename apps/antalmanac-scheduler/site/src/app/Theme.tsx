@@ -11,19 +11,17 @@ const roboto = Roboto({
     display: 'swap',
 });
 
-/** Light-mode primary text. Shared by the palette and the secondary button override. */
-const LIGHT_TEXT = '#212529';
+const LIGHT_MODE_TEXT_PRIMARY = '#212529';
 
-/** Light-mode border and hover grey. Shared by the settings segments and the secondary button hover. */
-const LIGHT_GREY_HOVER = '#d3d4d5';
+const LIGHT_MODE_GREY_HOVER = '#d3d4d5';
 
 const lightPalette: PaletteOptions = {
     primary: { main: BLUE, contrastText: '#fff' },
     secondary: { main: BLUE },
     settingsSegment: {
-        border: LIGHT_GREY_HOVER,
+        border: LIGHT_MODE_GREY_HOVER,
         background: '#f8f9fa',
-        hoverBackground: LIGHT_GREY_HOVER,
+        hoverBackground: LIGHT_MODE_GREY_HOVER,
     },
     background: {
         default: LIGHT_DEFAULT_BG,
@@ -31,7 +29,7 @@ const lightPalette: PaletteOptions = {
         elevated: '#fff',
     },
     text: {
-        primary: LIGHT_TEXT,
+        primary: LIGHT_MODE_TEXT_PRIMARY,
         secondary: '#606166',
     },
     error: {
@@ -165,9 +163,9 @@ const appTheme = createTheme({
                     ...(ownerState.variant === 'contained' &&
                         ownerState.color === 'secondary' && {
                             backgroundColor: '#E0E0E0',
-                            color: LIGHT_TEXT,
+                            color: LIGHT_MODE_TEXT_PRIMARY,
                             ':hover': {
-                                backgroundColor: LIGHT_GREY_HOVER,
+                                backgroundColor: LIGHT_MODE_GREY_HOVER,
                             },
                         }),
                 }),
