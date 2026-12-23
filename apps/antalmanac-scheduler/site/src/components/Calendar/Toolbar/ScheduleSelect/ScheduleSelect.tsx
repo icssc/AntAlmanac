@@ -1,15 +1,16 @@
-import { changeCurrentSchedule } from '$actions/AppStoreActions';
 import { CopyScheduleButton } from '$components/buttons/Copy';
 import { AddScheduleButton } from '$components/Calendar/Toolbar/ScheduleSelect/schedule-select-buttons/AddScheduleButton';
 import { DeleteScheduleButton } from '$components/Calendar/Toolbar/ScheduleSelect/schedule-select-buttons/DeleteScheduleButton';
 import { RenameScheduleButton } from '$components/Calendar/Toolbar/ScheduleSelect/schedule-select-buttons/RenameScheduleButton';
 import { SortableList } from '$components/drag-and-drop/SortableList';
 import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
+import type { ScheduleViewSource } from '$lib/schedule/ScheduleViewSource';
 import AppStore from '$stores/AppStore';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { ArrowDropDown as ArrowDropDownIcon } from '@mui/icons-material';
 import { Box, Button, Popover, Tooltip, Typography, useTheme } from '@mui/material';
-import { PostHog, usePostHog } from 'posthog-js/react';
+import { usePostHog } from 'posthog-js/react';
 import { type MouseEvent, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -17,28 +18,22 @@ import { useShallow } from 'zustand/react/shallow';
 const scheduleSelectButtonMinWidth = 100;
 const scheduleSelectButtonMaxWidth = 150;
 
-type EventContext = {
-    triggeredBy?: string;
-};
-
 type ScheduleItem = {
-    id: number;
+    id: string;
     name: string;
 };
 
 const getScheduleItemId = (item: ScheduleItem) => item.id;
 
-function getScheduleItems(items?: string[]): ScheduleItem[] {
-    const scheduleNames: string[] = items || AppStore.getScheduleNames();
-    return scheduleNames.map((name, index) => ({ id: index, name }));
+function getScheduleItems(scheduleSource: ScheduleViewSource): ScheduleItem[] {
+    return scheduleSource.getScheduleNames().map((name, index) => ({
+        id: scheduleSource.getScheduleId(index),
+        name,
+    }));
 }
 
-function handleScheduleChange(index: number, postHog?: PostHog) {
-    logAnalytics(postHog, {
-        category: analyticsEnum.calendar,
-        action: analyticsEnum.calendar.actions.CHANGE_SCHEDULE,
-    });
-    changeCurrentSchedule(index);
+function getFallbackScheduleItems(scheduleNames: string[]): ScheduleItem[] {
+    return scheduleNames.map((name, index) => ({ id: `fallback-${index}`, name }));
 }
 
 /**
@@ -49,15 +44,17 @@ function handleScheduleChange(index: number, postHog?: PostHog) {
 export function SelectSchedulePopover() {
     const theme = useTheme();
     const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
-    const [currentScheduleIndex, setCurrentScheduleIndex] = useState(() => AppStore.getCurrentScheduleIndex());
-    const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems());
+    const scheduleSource = useScheduleViewSource();
+    const { isReadonly } = scheduleSource;
+    const [currentScheduleIndex, setCurrentScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
+    const [scheduleMapping, setScheduleMapping] = useState(() => getScheduleItems(scheduleSource));
     const { fallbackMode, getFallbackScheduleNames } = useFallbackStore(
         useShallow((store) => ({
             fallbackMode: store.fallbackMode,
             getFallbackScheduleNames: store.getFallbackScheduleNames,
         }))
     );
-    const fallbackScheduleMapping = getScheduleItems(getFallbackScheduleNames());
+    const fallbackScheduleMapping = getFallbackScheduleItems(getFallbackScheduleNames());
 
     const postHog = usePostHog();
 
@@ -69,43 +66,40 @@ export function SelectSchedulePopover() {
         setAnchorEl(null);
     }, []);
 
-    const handleScheduleIndexChange = useCallback(() => {
-        setCurrentScheduleIndex(AppStore.getCurrentScheduleIndex());
-    }, []);
+    const handleChangeSchedule = (index: number) => {
+        logAnalytics(postHog, {
+            category: analyticsEnum.calendar,
+            action: analyticsEnum.calendar.actions.CHANGE_SCHEDULE,
+        });
+        scheduleSource.changeCurrentSchedule(index);
+    };
 
-    const handleSortableListChange = (schedules: ScheduleItem[], activeIndex: number, overIndex: number) => {
-        setScheduleMapping(schedules);
+    const handleSortableListChange = (_schedules: ScheduleItem[], activeIndex: number, overIndex: number) => {
+        if (isReadonly) {
+            return;
+        }
         AppStore.reorderSchedule(activeIndex, overIndex);
     };
 
     useEffect(() => {
-        AppStore.on('addedCoursesChange', handleScheduleIndexChange);
-        AppStore.on('customEventsChange', handleScheduleIndexChange);
-        AppStore.on('colorChange', handleScheduleIndexChange);
-        AppStore.on('currentScheduleIndexChange', handleScheduleIndexChange);
-
-        return () => {
-            AppStore.off('addedCoursesChange', handleScheduleIndexChange);
-            AppStore.off('customEventsChange', handleScheduleIndexChange);
-            AppStore.off('colorChange', handleScheduleIndexChange);
-            AppStore.off('currentScheduleIndexChange', handleScheduleIndexChange);
+        const syncScheduleIndex = () => {
+            setCurrentScheduleIndex(scheduleSource.getCurrentScheduleIndex());
         };
-    }, [handleScheduleIndexChange]);
+
+        syncScheduleIndex();
+
+        return scheduleSource.subscribe(syncScheduleIndex, ['currentScheduleIndexChange']);
+    }, [scheduleSource]);
 
     useEffect(() => {
-        const handleScheduleNamesChange = (context?: EventContext) => {
-            if (context?.triggeredBy === 'reorder') {
-                return;
-            }
-            setScheduleMapping(getScheduleItems());
+        const syncScheduleNames = () => {
+            setScheduleMapping(getScheduleItems(scheduleSource));
         };
 
-        AppStore.on('scheduleNamesChange', handleScheduleNamesChange);
+        syncScheduleNames();
 
-        return () => {
-            AppStore.off('scheduleNamesChange', handleScheduleNamesChange);
-        };
-    }, []);
+        return scheduleSource.subscribe(syncScheduleNames, ['scheduleNamesChange']);
+    }, [scheduleSource]);
 
     const scheduleMappingToUse = fallbackMode ? fallbackScheduleMapping : scheduleMapping;
 
@@ -170,7 +164,7 @@ export function SelectSchedulePopover() {
                                             flexGrow: 1,
                                         }}
                                     >
-                                        <SortableList.DragHandle disabled={fallbackMode} />
+                                        <SortableList.DragHandle disabled={fallbackMode || isReadonly} />
                                         <Box flexGrow={1}>
                                             <Tooltip
                                                 title={item.name}
@@ -203,7 +197,7 @@ export function SelectSchedulePopover() {
                                                                 ? theme.vars.palette.action.selected
                                                                 : undefined,
                                                     }}
-                                                    onClick={() => handleScheduleChange(index, postHog)}
+                                                    onClick={() => handleChangeSchedule(index)}
                                                 >
                                                     <Typography
                                                         overflow="hidden"
@@ -217,18 +211,24 @@ export function SelectSchedulePopover() {
                                             </Tooltip>
                                         </Box>
 
-                                        <Box display="flex" alignItems="center" gap={0.5}>
-                                            <CopyScheduleButton index={index} />
-                                            <RenameScheduleButton index={index} />
-                                            <DeleteScheduleButton index={index} />
-                                        </Box>
+                                        {!isReadonly && (
+                                            <Box display="flex" alignItems="center" gap={0.5}>
+                                                <CopyScheduleButton index={index} />
+                                                <RenameScheduleButton index={index} />
+                                                <DeleteScheduleButton index={index} />
+                                            </Box>
+                                        )}
                                     </Box>
                                 </SortableList.Item>
                             );
                         }}
                     />
-                    <Box marginY={1} />
-                    <AddScheduleButton />
+                    {!isReadonly && (
+                        <>
+                            <Box marginY={1} />
+                            <AddScheduleButton />
+                        </>
+                    )}
                 </Box>
             </Popover>
         </Box>

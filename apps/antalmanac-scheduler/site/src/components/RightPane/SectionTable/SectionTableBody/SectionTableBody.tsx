@@ -1,6 +1,6 @@
 import { SectionTableBodyRow } from '$components/RightPane/SectionTable/SectionTableBody/SectionTableBodyRow';
 import { type AnalyticsCategory } from '$lib/analytics/analytics';
-import AppStore from '$stores/AppStore';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { normalizeTime, parseDaysString } from '$stores/calendarizeHelpers';
 import { TableBody } from '@mui/material';
 import { type AACourseWithTerm, type AASection } from '@packages/antalmanac-types';
@@ -14,7 +14,8 @@ interface SectionTableBodyProps {
 }
 
 export function SectionTableBody({ course, scheduleNames, allowHighlight, analyticsCategory }: SectionTableBodyProps) {
-    const [calendarEvents, setCalendarEvents] = useState(() => AppStore.getCourseEventsInCalendar());
+    const scheduleSource = useScheduleViewSource();
+    const [calendarEvents, setCalendarEvents] = useState(() => scheduleSource.getCourseEventsInCalendar());
 
     /**
      * Additional information about the current section being rendered.
@@ -59,18 +60,14 @@ export function SectionTableBody({ course, scheduleNames, allowHighlight, analyt
     );
 
     const updateCalendarEvents = useCallback(() => {
-        setCalendarEvents(AppStore.getCourseEventsInCalendar());
-    }, [setCalendarEvents]);
+        setCalendarEvents(scheduleSource.getCourseEventsInCalendar());
+    }, [scheduleSource]);
 
     useEffect(() => {
-        AppStore.on('addedCoursesChange', updateCalendarEvents);
-        AppStore.on('currentScheduleIndexChange', updateCalendarEvents);
+        updateCalendarEvents();
 
-        return () => {
-            AppStore.removeListener('addedCoursesChange', updateCalendarEvents);
-            AppStore.removeListener('currentScheduleIndexChange', updateCalendarEvents);
-        };
-    }, [updateCalendarEvents]);
+        return scheduleSource.subscribe(updateCalendarEvents, ['addedCoursesChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource, updateCalendarEvents]);
 
     return (
         <TableBody>

@@ -1,5 +1,5 @@
 import { CustomEventDetailView } from '$components/RightPane/AddedCourses/CustomEventDetailView';
-import AppStore from '$stores/AppStore';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { useFallbackStore } from '$stores/FallbackStore';
 import { Box, Typography } from '@mui/material';
 import type { RepeatingCustomEvent } from '@packages/antalmanac-types';
@@ -13,33 +13,30 @@ export function CustomEventsBox() {
             getCurrentFallbackSchedule: store.getCurrentFallbackSchedule,
         }))
     );
-    const currentScheduleIndex = AppStore.getCurrentScheduleIndex();
+    const scheduleSource = useScheduleViewSource();
+    const currentScheduleIndex = scheduleSource.getCurrentScheduleIndex();
 
     const [customEvents, setCustomEvents] = useState<RepeatingCustomEvent[]>(
         fallbackMode
             ? getCurrentFallbackSchedule(currentScheduleIndex).customEvents
-            : AppStore.schedule.getCurrentCustomEvents()
+            : scheduleSource.getCurrentCustomEvents()
     );
 
     useEffect(() => {
-        const handleCustomEventsChange = () => {
+        const syncFromSource = () => {
             const { fallbackMode, getCurrentFallbackSchedule } = useFallbackStore.getState();
             if (fallbackMode) {
-                const idx = AppStore.getCurrentScheduleIndex();
+                const idx = scheduleSource.getCurrentScheduleIndex();
                 setCustomEvents([...getCurrentFallbackSchedule(idx).customEvents]);
             } else {
-                setCustomEvents([...AppStore.schedule.getCurrentCustomEvents()]);
+                setCustomEvents([...scheduleSource.getCurrentCustomEvents()]);
             }
         };
 
-        AppStore.on('customEventsChange', handleCustomEventsChange);
-        AppStore.on('currentScheduleIndexChange', handleCustomEventsChange);
+        syncFromSource();
 
-        return () => {
-            AppStore.off('customEventsChange', handleCustomEventsChange);
-            AppStore.off('currentScheduleIndexChange', handleCustomEventsChange);
-        };
-    }, []);
+        return scheduleSource.subscribe(syncFromSource, ['customEventsChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource]);
 
     if (customEvents.length <= 0) {
         return null;
