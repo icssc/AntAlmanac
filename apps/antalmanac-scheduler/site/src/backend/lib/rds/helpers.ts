@@ -1,4 +1,5 @@
 import type { DatabaseOrTransaction } from '$backend/lib/rds/types';
+import { DEFAULT_CUSTOM_EVENT_COLOR } from '$src/globals';
 import { type ShortCourseSchedule, VISIBILITY_STATES, VisibilityState } from '@packages/antalmanac-types';
 import {
     type CourseInSchedule,
@@ -84,7 +85,7 @@ function aggregateUserData(
                 start: customEvent.start,
                 end: customEvent.end,
                 days: customEvent.days.split('').map((day) => day === '1'),
-                color: customEvent.color ?? '#551a8b',
+                color: customEvent.color ?? DEFAULT_CUSTOM_EVENT_COLOR,
                 building: customEvent.building ?? undefined,
                 notes: customEvent.notes ?? undefined,
             });

@@ -85,7 +85,7 @@ export function Routes(props: ClassRoutesProps) {
                       top: -200%;
                       left:2px;
                       pointer-events: none;
-                      background-color: white;
+                      background-color: var(--mui-palette-common-white);
                       border-left-color: ${props.color};
                       border-left-style: solid;
                       width: fit-content;
@@ -97,7 +97,7 @@ export function Routes(props: ClassRoutesProps) {
            />
            <span style="color:${props.color}">${duration}</span>
            <br>
-           <span style="color:#888888">${miles}</span>
+           <span style="color:var(--mui-palette-grey-600)">${miles}</span>
           `;
                 // eslint-disable-next-line import/no-named-as-default-member
                 const leafletPopup = L.popup({ content, closeButton: false });

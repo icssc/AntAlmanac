@@ -15,7 +15,7 @@ export function BannerAlert({ children }: BannerAlertProps) {
                 alignItems: 'center',
                 fontSize: 14,
                 backgroundColor: BLUE,
-                color: 'white',
+                color: 'common.white',
                 width: '100%',
             }}
         >

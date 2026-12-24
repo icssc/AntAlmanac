@@ -38,7 +38,7 @@ function TbaCircleButton({ onClick }: { onClick: () => void }) {
                     cursor: 'pointer',
                 }}
             >
-                <Typography variant="button" sx={{ fontWeight: 600, letterSpacing: 1, color: 'white' }}>
+                <Typography variant="button" sx={{ fontWeight: 600, letterSpacing: 1, color: 'common.white' }}>
                     TBA
                 </Typography>
             </Box>

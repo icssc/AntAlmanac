@@ -192,8 +192,8 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                           color: isSkeletonEvent(event)
                               ? 'transparent'
                               : colorContrastSufficient(event.color)
-                                ? 'white'
-                                : 'black',
+                                ? theme.vars.palette.common.white
+                                : theme.vars.palette.common.black,
                       };
 
             return isSkeletonEvent(event) ? { style, className: 'calendar-loading-event' } : { style };
@@ -333,7 +333,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     open={showEmptyState}
                     data-html2canvas-ignore
                     sx={(theme) => ({
-                        color: '#ffff',
+                        color: 'common.white',
                         ...theme.applyStyles('light', {
                             backgroundColor: 'rgba(255, 255, 255, 0.7)',
                         }),

@@ -82,10 +82,10 @@ export function AppSwitcher() {
                     sx={{
                         minWidth: 'auto',
                         p: 0.5,
-                        color: 'white',
+                        color: 'common.white',
                         '& .MuiTouchRipple-child': {
                             borderRadius: 0.5,
-                            bgcolor: 'white',
+                            bgcolor: 'common.white',
                         },
                     }}
                 >
@@ -170,7 +170,7 @@ export function AppSwitcher() {
                         startIcon={<EventNote />}
                         sx={{
                             boxShadow: 'none',
-                            bgcolor: 'white',
+                            bgcolor: 'common.white',
                             color: BLUE,
                             fontWeight: 500,
                             fontSize: 14,
@@ -188,7 +188,7 @@ export function AppSwitcher() {
                         disabled={plannerLoading}
                         sx={{
                             boxShadow: 'none',
-                            color: 'white',
+                            color: 'common.white',
                             fontWeight: 500,
                             fontSize: 14,
                             py: 0.4,
