@@ -318,12 +318,17 @@ function checkGroupCompletion(
 }
 
 function useGroupCompletionCheck(completed: CompletedCourseSet, requirement: ProgramRequirement): CompletionStatus {
+    const geCredits = useTransferredCredits().ge;
     const useIsDone = (req: ProgramRequirement) => useCompletionCheck(completed, req).done;
     if (requirement.requirementType !== 'Group') return { required: 0, completed: 0, done: false };
 
-    const completedGroups = requirement.requirements.filter(useIsDone).length;
     const required = requirement.requirementCount;
-    return { required, completed: completedGroups, done: completedGroups >= required };
+    const applicableGE = getMatchingGECategory(requirement.label.trim());
+    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
+    const completedGroups = requirement.requirements.filter(useIsDone).length;
+
+    const completedCount = completedGroups + transferCompleted;
+    return { required, completed: completedCount, done: completedCount >= required };
 }
 
 function checkUnitCompletion(completed: CompletedCourseSet, requirement: ProgramRequirement<'Unit'>): CompletionStatus {
