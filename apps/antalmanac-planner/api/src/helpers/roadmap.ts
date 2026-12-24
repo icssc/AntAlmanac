@@ -7,11 +7,12 @@ import {
     PlannerYearDeletion,
     PlannerYearSaveInfo,
 } from '@peterportal/types';
+import { TRPCError } from '@trpc/server';
 import { asc, eq, SQL, sql, or, and, inArray } from 'drizzle-orm';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 
 import { db, TransactionType } from '../db';
-import { planner, plannerQuarter, plannerYear, plannerCourse, user } from '../db/schema';
+import { customCard, planner, plannerQuarter, plannerYear, plannerCourse, user } from '../db/schema';
 
 export async function queryGetPlanners(where: SQL) {
     const planYearTableName = getTableConfig(plannerYear).name;
@@ -103,7 +104,34 @@ export async function deletePlannerQuarters(tx: TransactionType, quarters: Plann
     await tx.delete(plannerQuarter).where(or(...conditions));
 }
 
-export async function setQuarterCourses(tx: TransactionType, quarters: PlannerQuarterSaveInfo[], skipDelete = false) {
+export async function setQuarterCourses(
+    tx: TransactionType,
+    quarters: PlannerQuarterSaveInfo[],
+    userId: number,
+    skipDelete = false
+) {
+    const referencedCustomCardIds = new Set<number>();
+    for (const quarter of quarters) {
+        for (const course of quarter.data.courses) {
+            const match = /^CUSTOM#(\d+)$/.exec(course.courseId);
+            if (match) {
+                referencedCustomCardIds.add(Number.parseInt(match[1], 10));
+            }
+        }
+    }
+
+    if (referencedCustomCardIds.size > 0) {
+        const uniqueCustomCardIds = [...referencedCustomCardIds];
+        const ownedCards = await tx
+            .select({ id: customCard.id })
+            .from(customCard)
+            .where(and(eq(customCard.userId, userId), inArray(customCard.id, uniqueCustomCardIds)));
+
+        if (ownedCards.length !== uniqueCustomCardIds.length) {
+            throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid custom card ID' });
+        }
+    }
+
     // Because name is the identifier, a rename shows up as deleted & recreated quarters
     // in the diff as opposed to an update
     const updates = quarters.map(async (quarter) => {
@@ -194,7 +222,7 @@ export async function createYears(tx: TransactionType, years: PlannerYearSaveInf
         .onConflictDoNothing();
 }
 
-export async function createQuarters(tx: TransactionType, quarters: PlannerQuarterSaveInfo[]) {
+export async function createQuarters(tx: TransactionType, quarters: PlannerQuarterSaveInfo[], userId: number) {
     if (!quarters.length) return;
     await tx
         .insert(plannerQuarter)
@@ -206,5 +234,5 @@ export async function createQuarters(tx: TransactionType, quarters: PlannerQuart
             }))
         )
         .onConflictDoNothing();
-    await setQuarterCourses(tx, quarters, true);
+    await setQuarterCourses(tx, quarters, userId, true);
 }

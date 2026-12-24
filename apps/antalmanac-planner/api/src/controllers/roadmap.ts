@@ -61,7 +61,7 @@ async function performRoadmapDeletesAndUpdates(tx: TransactionType, input: Roadm
     const quarterDeletes = deletePlannerQuarters(tx, input.deletedQuarters);
     await Promise.all([plannerDeletes, yearDeletes, quarterDeletes]);
 
-    const courseUpdates = setQuarterCourses(tx, input.updatedQuarters);
+    const courseUpdates = setQuarterCourses(tx, input.updatedQuarters, userId);
     const yearUpdates = updateYears(tx, input.updatedYears);
     const plannerUpdates = updatePlanners(tx, input.updatedPlanners);
     await Promise.all([courseUpdates, yearUpdates, plannerUpdates]);
@@ -69,18 +69,22 @@ async function performRoadmapDeletesAndUpdates(tx: TransactionType, input: Roadm
 
 async function applyRoadmapChanges(input: RoadmapDiffs, userId: number) {
     return await db.transaction(async (tx) => {
-        performRoadmapDeletesAndUpdates(tx, input, userId);
+        await performRoadmapDeletesAndUpdates(tx, input, userId);
 
         const plannerIdLookup = await createPlanners(tx, input.newPlanners, userId);
 
         // Update IDs in-place for newly-created planners. This guarantees that all
         // createYears and createQuarters data has the correct input before calling the function
         for (const toInsert of [...input.newYears, ...input.newQuarters]) {
-            if (plannerIdLookup[toInsert.plannerId]) toInsert.plannerId = plannerIdLookup[toInsert.plannerId];
+            if (Object.prototype.hasOwnProperty.call(plannerIdLookup, toInsert.plannerId)) {
+                toInsert.plannerId = plannerIdLookup[toInsert.plannerId];
+            } else if (input.overwrite || toInsert.plannerId <= 0) {
+                throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid planner ID' });
+            }
         }
 
         await createYears(tx, input.newYears);
-        await createQuarters(tx, input.newQuarters);
+        await createQuarters(tx, input.newQuarters, userId);
 
         return plannerIdLookup;
     });
