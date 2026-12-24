@@ -333,7 +333,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     open={showEmptyState}
                     data-html2canvas-ignore
                     sx={(theme) => ({
-                        color: '#ffff',
+                        color: 'common.white',
                         ...theme.applyStyles('light', {
                             backgroundColor: 'rgba(255, 255, 255, 0.7)',
                         }),

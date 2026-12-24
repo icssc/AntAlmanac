@@ -27,7 +27,7 @@ export function getSettingsPopoverPaperSx(): SxProps<Theme> {
         color: theme.vars.palette.text.primary,
         ...theme.applyStyles('dark', {
             bgcolor: SETTINGS_POPOVER_BG,
-            color: 'white',
+            color: 'common.white',
         }),
     });
 }

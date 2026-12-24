@@ -24,10 +24,10 @@ export function AppTourProvider({ children }: Props) {
                 }),
                 popover: (base) => ({
                     ...base,
-                    background: '#fff',
-                    color: 'black',
+                    background: 'var(--mui-palette-common-white)',
+                    color: 'var(--mui-palette-common-black)',
                     borderRadius: 5,
-                    boxShadow: '0 0 10px #000',
+                    boxShadow: '0 0 10px var(--mui-palette-common-black)',
                     padding: 20,
                     paddingTop: 40,
                     margin: '4px 20px 20px 20px',

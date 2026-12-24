@@ -145,7 +145,7 @@ export const CalendarToolbar = memo(({ showFinalsSchedule, toggleDisplayFinalsSc
                                 ...(showFinalsSchedule &&
                                     theme.applyStyles('dark', {
                                         backgroundColor: theme.vars.palette.primary.main,
-                                        color: '#fff',
+                                        color: 'common.white',
                                         '&:hover': {
                                             backgroundColor: theme.vars.palette.primary.dark,
                                         },

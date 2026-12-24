@@ -44,7 +44,7 @@ export const CustomInputLabel = ({ label, id, isAligned, sx }: CustomInputLabelP
                     ...theme.applyStyles('dark', {
                         bgcolor: grey[800],
                         borderColor: 'rgba(255, 255, 255, 0.1525)',
-                        color: 'white',
+                        color: 'common.white',
                     }),
                 }),
                 sx

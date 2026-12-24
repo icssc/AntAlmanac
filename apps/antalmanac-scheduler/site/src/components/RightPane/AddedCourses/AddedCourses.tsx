@@ -22,7 +22,7 @@ const buttonSx: SxProps = {
     marginRight: 1,
     padding: 1.5,
     boxShadow: '2',
-    color: 'black',
+    color: 'common.black',
     '&:hover': {
         backgroundColor: 'grey',
     },
