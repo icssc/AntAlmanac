@@ -38,7 +38,7 @@ export function EnrollmentHistoryPopover({
 
     const { data: sortedTerms } = trpcReact.enrollHist.terms.useQuery(
         { department, courseNumber },
-        { select: sortOldestTermsFirst }
+        { select: sortOldestTermsFirst, placeholderData: [] }
     );
 
     const [selectedTerm, setSelectedTerm] = useState(term);
@@ -80,18 +80,14 @@ export function EnrollmentHistoryPopover({
             ? `${currEnrollmentHistory.term.shortName} | ${sectionType} | ${currEnrollmentHistory.sectionCode}`
             : `${selectedTerm.shortName} | ${sectionType}`;
 
-    const terms = useMemo(() => sortedTerms ?? [], [sortedTerms]);
-    const termIndex = terms.findIndex((t) => t.shortName === selectedTerm.shortName);
-    const canGoBack = termIndex > 0;
-    const canGoForward = termIndex >= 0 && termIndex < terms.length - 1;
+    const termIndex = sortedTerms?.findIndex((t) => t.shortName === selectedTerm.shortName) ?? -1;
+    const olderTerm = termIndex > 0 ? sortedTerms?.[termIndex - 1] : undefined;
+    const newerTerm = termIndex >= 0 ? sortedTerms?.[termIndex + 1] : undefined;
 
     const utils = trpcReact.useUtils();
 
     useEffect(() => {
-        if (termIndex < 0) {
-            return;
-        }
-        for (const t of [terms[termIndex - 1], terms[termIndex + 1]]) {
+        for (const t of [olderTerm, newerTerm]) {
             if (t) {
                 void utils.enrollHist.get.prefetch({
                     department,
@@ -103,28 +99,28 @@ export function EnrollmentHistoryPopover({
                 });
             }
         }
-    }, [termIndex, terms, utils, department, courseNumber, sectionType, term, sectionCode]);
+    }, [olderTerm, newerTerm, utils, department, courseNumber, sectionType, term, sectionCode]);
 
     const handleBack = () => {
-        if (canGoBack) setSelectedTerm(terms[termIndex - 1]);
+        if (olderTerm) setSelectedTerm(olderTerm);
     };
 
     const handleForward = () => {
-        if (canGoForward) setSelectedTerm(terms[termIndex + 1]);
+        if (newerTerm) setSelectedTerm(newerTerm);
     };
 
     const headerAction = (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Tooltip title="Older Graph">
                 <span>
-                    <IconButton size="small" onClick={handleBack} disabled={loading || !canGoBack}>
+                    <IconButton size="small" onClick={handleBack} disabled={loading || !olderTerm}>
                         <ArrowBack />
                     </IconButton>
                 </span>
             </Tooltip>
             <Tooltip title="Newer Graph">
                 <span>
-                    <IconButton size="small" onClick={handleForward} disabled={loading || !canGoForward}>
+                    <IconButton size="small" onClick={handleForward} disabled={loading || !newerTerm}>
                         <ArrowForward />
                     </IconButton>
                 </span>
