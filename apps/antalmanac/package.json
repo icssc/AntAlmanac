@@ -19,15 +19,20 @@
         "@antalmanac-planner/api": "workspace:^",
         "@antalmanac-planner/site": "workspace:^",
         "@antalmanac-scheduler": "workspace:^",
+        "@mui/material": "^7.3.10",
         "@t3-oss/env-nextjs": "0.13.11",
         "@trpc/server": "^11.17.0",
         "better-auth": "^1.6.1",
         "next": "16.2.6",
         "posthog-js": "^1.372.10",
+        "react": "19.2.6",
+        "react-dom": "19.2.6",
         "zod": "3.24.3"
     },
     "devDependencies": {
         "@types/node": "22.19.17",
+        "@types/react": "19.2.14",
+        "@types/react-dom": "19.2.3",
         "typescript": "^5.9.3"
     }
 }

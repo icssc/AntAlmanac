@@ -11,7 +11,11 @@ import { useSessionStore } from '$stores/SessionStore';
 import { AppBar, Box, Stack } from '@mui/material';
 import { useState } from 'react';
 
-export function Header() {
+interface HeaderProps {
+    hideImportSave?: boolean;
+}
+
+export function Header({ hideImportSave = false }: HeaderProps) {
     const [openSignoutDialog, setOpenSignoutDialog] = useState(false);
     const sessionIsValid = useSessionStore((store) => store.sessionIsValid);
     const handleLogoutComplete = () => {
@@ -22,6 +26,8 @@ export function Header() {
         setOpenSignoutDialog(false);
         window.location.reload();
     };
+
+    const showImportSave = !hideImportSave;
 
     return (
         <Box
@@ -57,8 +63,12 @@ export function Header() {
                     </Stack>
 
                     <Stack direction="row" alignItems="center">
-                        <Import key="studylist" />
-                        <Save />
+                        {showImportSave && (
+                            <>
+                                <Import key="studylist" />
+                                <Save />
+                            </>
+                        )}
                         {sessionIsValid ? <Signout onLogoutComplete={handleLogoutComplete} /> : <Signin />}
                     </Stack>
 
