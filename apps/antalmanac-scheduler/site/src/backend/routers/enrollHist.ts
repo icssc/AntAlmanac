@@ -54,10 +54,8 @@ const enrollHistRouter = router({
                     sectionCode: code,
                 });
 
-                // FIXME: remove this filter once the API stops returning entries with empty date arrays
-                const withDates = results.filter((x: EnrollmentHistoryEntry) => x.dates.length);
-                if (withDates.length) {
-                    return withDates;
+                if (results.length) {
+                    return results;
                 }
             }
 
