@@ -19,6 +19,8 @@ const EnrollmentHistoryPopoverChart = dynamic(
     }
 );
 
+const TERMS_TO_LOAD_AHEAD = 3;
+
 interface EnrollmentHistoryPopoverProps {
     sectionType: WebsocSectionType;
     department: string;
@@ -81,25 +83,55 @@ export function EnrollmentHistoryPopover({
             : `${selectedTerm.shortName} | ${sectionType}`;
 
     const termIndex = sortedTerms?.findIndex((t) => t.shortName === selectedTerm.shortName) ?? -1;
-    const olderTerm = termIndex > 0 ? sortedTerms?.[termIndex - 1] : undefined;
-    const newerTerm = termIndex >= 0 ? sortedTerms?.[termIndex + 1] : undefined;
 
     const utils = trpcReact.useUtils();
+    const [olderTerm, setOlderTerm] = useState<AATerm>();
+    const [newerTerm, setNewerTerm] = useState<AATerm>();
 
     useEffect(() => {
-        for (const t of [olderTerm, newerTerm]) {
-            if (t) {
-                void utils.enrollHist.get.prefetch({
-                    department,
-                    courseNumber,
-                    sectionType,
-                    year: t.year,
-                    quarter: t.quarter,
-                    sectionCode: t.shortName === term.shortName ? sectionCode : undefined,
-                });
+        if (!sortedTerms || termIndex < 0) return;
+
+        let cancelled = false;
+
+        const findTermWithData = async (step: 1 | -1, setTerm: (t?: AATerm) => void) => {
+            setTerm(undefined);
+            let found = 0;
+
+            for (let i = termIndex + step; i >= 0 && i < sortedTerms.length; i += step) {
+                const t = sortedTerms[i];
+                const data = await utils.enrollHist.get
+                    .fetch({
+                        department,
+                        courseNumber,
+                        sectionType,
+                        year: t.year,
+                        quarter: t.quarter,
+                        sectionCode: t.shortName === term.shortName ? sectionCode : undefined,
+                    })
+                    .catch(() => undefined);
+
+                if (cancelled) return;
+
+                if (!data) {
+                    if (found === 0) setTerm(t);
+                    return;
+                }
+
+                if (data.length > 0) {
+                    found++;
+                    if (found === 1) setTerm(t);
+                    if (found === TERMS_TO_LOAD_AHEAD) return;
+                }
             }
-        }
-    }, [olderTerm, newerTerm, utils, department, courseNumber, sectionType, term, sectionCode]);
+        };
+
+        void findTermWithData(-1, setOlderTerm);
+        void findTermWithData(1, setNewerTerm);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [sortedTerms, termIndex, utils, department, courseNumber, sectionType, term, sectionCode]);
 
     const handleBack = () => {
         if (olderTerm) setSelectedTerm(olderTerm);
