@@ -318,16 +318,17 @@ function checkGroupCompletion(
 }
 
 function useGroupCompletionCheck(completed: CompletedCourseSet, requirement: ProgramRequirement): CompletionStatus {
-    const geCredits = useTransferredCredits().ge;
+    // const geCredits = useTransferredCredits().ge;
+    const transferGECompleted = useTransferGEs(requirement);
     const useIsDone = (req: ProgramRequirement) => useCompletionCheck(completed, req).done;
     if (requirement.requirementType !== 'Group') return { required: 0, completed: 0, done: false };
 
     const required = requirement.requirementCount;
-    const applicableGE = getMatchingGECategory(requirement.label.trim());
-    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
+    // const applicableGE = getMatchingGECategory(requirement.label.trim());
+    // const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
     const completedGroups = requirement.requirements.filter(useIsDone).length;
 
-    const completedCount = completedGroups + transferCompleted;
+    const completedCount = completedGroups + transferGECompleted;
     return { required, completed: completedCount, done: completedCount >= required };
 }
 
@@ -351,8 +352,24 @@ export function checkCompletion(completed: CompletedCourseSet, requirement: Prog
     }
 }
 
+export function useTransferGEs(requirement: ProgramRequirement): number {
+    const geCredits = useTransferredCredits().ge;
+    const applicableGE = getMatchingGECategory(requirement.label.trim());
+    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
+    return transferCompleted;
+}
+
 export function useCompletionCheck(completed: CompletedCourseSet, requirement: ProgramRequirement): CompletionStatus {
+    const transferGECompleted = useTransferGEs(requirement);
     const completedMarkers = useAppSelector((state) => state.courseRequirements.completedMarkers);
+
+    // const geCredits = useTransferredCredits().ge;
+    const manuallyMarked = completedMarkers[requirement.label];
+    // const applicableGE = getMatchingGECategory(requirement.label.trim());
+    // const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
+
+    const allMarked = manuallyMarked || transferGECompleted > 0;
+
     const groupComplete = useGroupCompletionCheck(completed, requirement);
     const courseComplete = useCourseListCompletionCheck(completed, requirement);
 
@@ -364,7 +381,7 @@ export function useCompletionCheck(completed: CompletedCourseSet, requirement: P
         case 'Unit':
             return checkUnitCompletion(completed, requirement);
         case 'Marker':
-            return { completed: 0, done: completedMarkers[requirement.label], required: 0 };
+            return { completed: 0, done: allMarked, required: 0 };
     }
 }
 
