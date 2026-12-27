@@ -10,15 +10,12 @@ import {
     removeLocalStorageAddedCoursesSkeletonBlueprint,
     setLocalStorageAddedCoursesSkeletonBlueprint,
 } from '$lib/localStorage';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import AppStore from '$stores/AppStore';
 import { scheduleOfferingKey } from '$stores/scheduleHelpers';
 import { Box, type SxProps, Typography } from '@mui/material';
 import { type AACourseWithTerm, type RepeatingCustomEvent } from '@packages/antalmanac-types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-function getCurrentCourses(): AACourseWithTerm[] {
-    return [...AppStore.schedule.getCurrentCourses()];
-}
 
 const buttonSx: SxProps = {
     backgroundColor: 'rgba(236, 236, 236, 1)',
@@ -59,16 +56,22 @@ function persistSkeletonBlueprint(courses: AACourseWithTerm[], customEvents: Rep
 }
 
 function persistFromAppStore() {
-    persistSkeletonBlueprint(getCurrentCourses(), AppStore.schedule.getCurrentCustomEvents());
+    persistSkeletonBlueprint([...AppStore.getCurrentCourses()], AppStore.getCurrentCustomEvents());
 }
 
 export function AddedCourses() {
-    const [courses, setCourses] = useState(getCurrentCourses);
-    const [scheduleNames, setScheduleNames] = useState(() => AppStore.getScheduleNames());
-    const [scheduleIndex, setScheduleIndex] = useState(() => AppStore.getCurrentScheduleIndex());
+    const scheduleSource = useScheduleViewSource();
+    const { isReadonly } = scheduleSource;
+    const [courses, setCourses] = useState(() => [...scheduleSource.getCurrentCourses()]);
+    const [scheduleNames, setScheduleNames] = useState(() => scheduleSource.getScheduleNames());
+    const [scheduleIndex, setScheduleIndex] = useState(() => scheduleSource.getCurrentScheduleIndex());
 
     const handleCourseOrderChange = useCallback(
         (updatedCourses: AACourseWithTerm[], _activeIndex: number, overIndex: number) => {
+            if (isReadonly) {
+                return;
+            }
+
             setCourses(updatedCourses);
 
             const movedCourse = updatedCourses[overIndex];
@@ -81,7 +84,7 @@ export function AddedCourses() {
                 nextConsecutiveCourse !== null ? scheduleOfferingKey(nextConsecutiveCourse) : null
             );
         },
-        []
+        [isReadonly]
     );
 
     useEffect(() => {
@@ -89,43 +92,39 @@ export function AddedCourses() {
         // populated before this component mounted and no change event fires
         // later. Skip when both lists are empty so a stale blueprint from a
         // previous session isn't cleared before loadSchedule has a chance to
-        // populate AppStore.
-        if (courses.length > 0 || AppStore.schedule.getCurrentCustomEvents().length > 0) {
+        // populate AppStore. The skeleton blueprint caches the user's own
+        // schedule, so it always reads from AppStore.
+        if (AppStore.getCurrentCourses().length > 0 || AppStore.getCurrentCustomEvents().length > 0) {
             persistFromAppStore();
         }
 
-        const handleCoursesChange = () => {
-            const nextCourses = getCurrentCourses();
-            setCourses(nextCourses);
-            persistFromAppStore();
+        return AppStore.subscribe(persistFromAppStore, [
+            'addedCoursesChange',
+            'customEventsChange',
+            'currentScheduleIndexChange',
+        ]);
+    }, []);
+
+    useEffect(() => {
+        const syncCourses = () => {
+            setCourses([...scheduleSource.getCurrentCourses()]);
+            setScheduleIndex(scheduleSource.getCurrentScheduleIndex());
         };
 
-        const handleCustomEventsChange = () => {
-            persistFromAppStore();
+        syncCourses();
+
+        return scheduleSource.subscribe(syncCourses, ['addedCoursesChange', 'currentScheduleIndexChange']);
+    }, [scheduleSource]);
+
+    useEffect(() => {
+        const syncScheduleNames = () => {
+            setScheduleNames(scheduleSource.getScheduleNames());
         };
 
-        const handleScheduleNamesChange = () => {
-            setScheduleNames([...AppStore.getScheduleNames()]);
-        };
+        syncScheduleNames();
 
-        const handleScheduleIndexChange = () => {
-            setScheduleIndex(AppStore.getCurrentScheduleIndex());
-        };
-
-        AppStore.on('addedCoursesChange', handleCoursesChange);
-        AppStore.on('currentScheduleIndexChange', handleCoursesChange);
-        AppStore.on('customEventsChange', handleCustomEventsChange);
-        AppStore.on('scheduleNamesChange', handleScheduleNamesChange);
-        AppStore.on('currentScheduleIndexChange', handleScheduleIndexChange);
-
-        return () => {
-            AppStore.off('addedCoursesChange', handleCoursesChange);
-            AppStore.off('currentScheduleIndexChange', handleCoursesChange);
-            AppStore.off('customEventsChange', handleCustomEventsChange);
-            AppStore.off('scheduleNamesChange', handleScheduleNamesChange);
-            AppStore.off('currentScheduleIndexChange', handleScheduleIndexChange);
-        };
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- mount-only: listeners handle subsequent changes
+        return scheduleSource.subscribe(syncScheduleNames, ['scheduleNamesChange']);
+    }, [scheduleSource]);
 
     const scheduleUnits = useMemo(() => {
         let result = 0;
@@ -148,10 +147,14 @@ export function AddedCourses() {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', width: 'fit-content', position: 'absolute', zIndex: 2 }}>
-                <CopyScheduleButton index={scheduleIndex} buttonSx={buttonSx} />
-                <ClearScheduleButton buttonSx={buttonSx} analyticsCategory={analyticsEnum.addedClasses} />
+                {!isReadonly && (
+                    <>
+                        <CopyScheduleButton index={scheduleIndex} buttonSx={buttonSx} />
+                        <ClearScheduleButton buttonSx={buttonSx} analyticsCategory={analyticsEnum.addedClasses} />
+                    </>
+                )}
                 <ColumnToggleDropdown />
-                <NotificationsDialog buttonSx={buttonSx} />
+                {!isReadonly && <NotificationsDialog buttonSx={buttonSx} />}
             </Box>
             <Box sx={{ marginTop: 7 }}>
                 <Typography variant="h6">{`${scheduleName} (${scheduleUnits} Units)`}</Typography>

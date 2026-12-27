@@ -28,9 +28,9 @@ import analyticsEnum, { logAnalytics } from '$lib/analytics/analytics';
 import { TILES_URL } from '$lib/api/endpoints';
 import buildingCatalogue, { type Building } from '$lib/locations/buildingCatalogue';
 import locationIds, { buildingCodeFromLocationNumericId } from '$lib/locations/locations';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { applyThemeToCalendarEvents } from '$lib/sectionThemes';
 import { notNull } from '$lib/utils';
-import AppStore from '$stores/AppStore';
 import { scheduleSectionKey } from '$stores/scheduleHelpers';
 
 function getBuildingNameAcronym(name: string): string {
@@ -67,7 +67,7 @@ interface MarkerContent {
  * Get an array of courses that occur in every building.
  * Each course's info is used to render a marker to the map.
  */
-export function getCoursesPerBuilding(courseEvents: CourseEvent[] = AppStore.getCourseEventsInCalendar()) {
+export function getCoursesPerBuilding(courseEvents: CourseEvent[]) {
     const courseBuildings = courseEvents.flatMap((event) => event.locations.map((location) => location.building));
 
     const allBuildingCodes = [...courseBuildings];
@@ -103,7 +103,7 @@ export function getCoursesPerBuilding(courseEvents: CourseEvent[] = AppStore.get
     return coursesPerBuilding;
 }
 
-export function getCustomEventPerBuilding(customEvents: CustomEvent[] = AppStore.getCustomEventsInCalendar()) {
+export function getCustomEventPerBuilding(customEvents: CustomEvent[]) {
     const customEventBuildings = customEvents.map((e) => e.building).filter(notNull);
 
     // convert all digit to name in customEventBuilding  for example: 83096  ->  ICS
@@ -171,7 +171,8 @@ export function CourseMap() {
     const markerRef = useRef<Marker | null>(null);
     const [selectedDayIndex, setSelectedDay] = useState(0);
 
-    const [rawCalendarEvents, setRawCalendarEvents] = useState(() => AppStore.getEventsInCalendar());
+    const scheduleSource = useScheduleViewSource();
+    const [rawCalendarEvents, setRawCalendarEvents] = useState(() => scheduleSource.getEventsInCalendar());
 
     const { setting, palette, assignments } = useSectionThemeAssignments();
 
@@ -197,22 +198,19 @@ export function CourseMap() {
     }, [postHog]);
 
     useEffect(() => {
-        const updateFromStore = () => {
-            setRawCalendarEvents(AppStore.getEventsInCalendar());
+        const syncFromSource = () => {
+            setRawCalendarEvents(scheduleSource.getEventsInCalendar());
         };
 
-        AppStore.on('addedCoursesChange', updateFromStore);
-        AppStore.on('customEventsChange', updateFromStore);
-        AppStore.on('currentScheduleIndexChange', updateFromStore);
-        AppStore.on('colorChange', updateFromStore);
+        syncFromSource();
 
-        return () => {
-            AppStore.removeListener('addedCoursesChange', updateFromStore);
-            AppStore.removeListener('customEventsChange', updateFromStore);
-            AppStore.removeListener('currentScheduleIndexChange', updateFromStore);
-            AppStore.removeListener('colorChange', updateFromStore);
-        };
-    }, []);
+        return scheduleSource.subscribe(syncFromSource, [
+            'addedCoursesChange',
+            'customEventsChange',
+            'currentScheduleIndexChange',
+            'colorChange',
+        ]);
+    }, [scheduleSource]);
 
     useEffect(() => {
         const locationID = Number(searchParams.get('location') ?? 0);

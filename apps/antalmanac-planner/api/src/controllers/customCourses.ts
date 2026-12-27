@@ -51,9 +51,14 @@ export const customCoursesRouter = router({
     }),
 
     deleteCustomCard: userProcedure.input(z.number().int()).mutation(async ({ input: cardId, ctx }) => {
-        await db.delete(plannerCourse).where(eq(plannerCourse.customCardId, cardId));
+        const ownedCard = and(eq(customCard.id, cardId), eq(customCard.userId, ctx.session.userId!));
+        await db.transaction(async (tx) => {
+            const [card] = await tx.select({ id: customCard.id }).from(customCard).where(ownedCard).for('update');
+            if (!card) return;
 
-        await db.delete(customCard).where(and(eq(customCard.id, cardId), eq(customCard.userId, ctx.session.userId!)));
+            await tx.delete(plannerCourse).where(eq(plannerCourse.customCardId, card.id));
+            await tx.delete(customCard).where(ownedCard);
+        });
         return true;
     }),
 });
