@@ -18,6 +18,7 @@ import {
     useCompletionCheck,
     CompletedCourseSet,
     useMatchingGETransfers,
+    useTransferGEs,
     saveOverriddenRequirement,
 } from '../../../helpers/courseRequirements';
 import { getMissingPrerequisites } from '../../../helpers/planner';
@@ -634,24 +635,33 @@ const MarkerRequirement: FC<MarkerRequirementProps> = ({ data, storeKey }) => {
     const isLoggedIn = useIsLoggedIn();
     const dispatch = useAppDispatch();
 
+    const transferGECompleted = useTransferGEs(data);
+    const geTransfers = useMatchingGETransfers(data);
+    const marked = complete || transferGECompleted > 0;
+
     const setComplete = (complete: boolean) => {
         saveMarkerCompletion(data.label, complete, isLoggedIn);
         return dispatch(setMarkerComplete({ markerName: data.label, complete }));
     };
 
-    const className = `marker-requirement${complete ? ' completed' : ''}`;
+    const className = `marker-requirement${marked ? ' completed' : ''}`;
 
     return (
-        <div className={className}>
-            <label>
-                <b>{data.label}</b>
-                <Checkbox
-                    name={'marker-' + storeKey}
-                    checked={complete}
-                    onChange={(e) => setComplete(e.target.checked)}
-                />
-            </label>
-        </div>
+        <GETransferBadge transferredGEs={geTransfers} complete={marked}>
+            <div className={className}>
+                <label title={transferGECompleted > 0 ? 'Requirement satistfied by transfer credit.' : ''}>
+                    <b>{data.label}</b>
+                    <Checkbox
+                        name={'marker-' + storeKey}
+                        checked={marked}
+                        disabled={transferGECompleted > 0}
+                        onChange={(e) => setComplete(e.target.checked)}
+                    />
+                </label>
+                {/* {geTransfers.length > 0 &&
+                    geTransfers.map((ge, i) => <TransferCreditsTile key={i} transferredGE={ge} />)} */}
+            </div>
+        </GETransferBadge>
     );
 };
 
