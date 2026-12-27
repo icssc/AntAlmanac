@@ -238,11 +238,17 @@ function getMatchingGECategory(label: string) {
 
     // Refer to the RegEx constant to see what these match. There will either be an identifier OR number + title
     const [categoryIdentifier, categoryNumber, categoryTitle] = labelMatch.slice(1);
-
     const categoryEntries = Object.entries(GE_TITLE_MAP);
-    const filterFunction = categoryIdentifier
-        ? (title: GETitle) => title.startsWith(`GE ${categoryIdentifier}: `)
-        : (title: GETitle) => title === `GE ${categoryNumber}: ${categoryTitle}`;
+
+    let categoryNum = categoryIdentifier ?? categoryNumber;
+
+    // categoryNumber is "I" for both Ia and Ib, need to check title for "lower" or "upper"
+    if (categoryNum.toUpperCase() === 'I') {
+        if ((categoryTitle ?? '').toLowerCase().includes('lower')) categoryNum = 'Ia';
+        else if ((categoryTitle ?? '').toLowerCase().includes('upper')) categoryNum = 'Ib';
+        else return null;
+    }
+    const filterFunction = (title: GETitle) => title.startsWith(`GE ${categoryNum}: `);
 
     // key of the matching entry, if it exists
     return categoryEntries.find((ent: [string, GETitle]) => filterFunction(ent[1]))?.[0] ?? null;
@@ -288,16 +294,13 @@ function useCourseListCompletionCheck(
     completed: CompletedCourseSet,
     requirement: ProgramRequirement
 ): CompletionStatus {
-    const geCredits = useTransferredCredits().ge;
+    const transferGECompleted = useTransferGEs(requirement);
     if (requirement.requirementType !== 'Course') return { required: 0, completed: 0, done: false };
 
     const required = requirement.courseCount;
-    const applicableGE = getMatchingGECategory(requirement.label.trim());
-    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
     const roadmapCompleted = requirement.courses.filter((c) => c in completed).length;
 
-    const completedCount = roadmapCompleted + transferCompleted;
-
+    const completedCount = roadmapCompleted + transferGECompleted;
     return { required, completed: completedCount, done: completedCount >= required };
 }
 
@@ -312,12 +315,15 @@ function checkGroupCompletion(
 }
 
 function useGroupCompletionCheck(completed: CompletedCourseSet, requirement: ProgramRequirement): CompletionStatus {
+    const transferGECompleted = useTransferGEs(requirement);
     const useIsDone = (req: ProgramRequirement) => useCompletionCheck(completed, req).done;
     if (requirement.requirementType !== 'Group') return { required: 0, completed: 0, done: false };
 
-    const completedGroups = requirement.requirements.filter(useIsDone).length;
     const required = requirement.requirementCount;
-    return { required, completed: completedGroups, done: completedGroups >= required };
+    const completedGroups = requirement.requirements.filter(useIsDone).length;
+
+    const completedCount = completedGroups + transferGECompleted;
+    return { required, completed: completedCount, done: completedCount >= required };
 }
 
 function checkUnitCompletion(completed: CompletedCourseSet, requirement: ProgramRequirement<'Unit'>): CompletionStatus {
@@ -340,8 +346,21 @@ export function checkCompletion(completed: CompletedCourseSet, requirement: Prog
     }
 }
 
+export function useTransferGEs(requirement: ProgramRequirement): number {
+    const geCredits = useTransferredCredits().ge;
+    const applicableGE = getMatchingGECategory(requirement.label.trim());
+    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
+    return transferCompleted;
+}
+
 export function useCompletionCheck(completed: CompletedCourseSet, requirement: ProgramRequirement): CompletionStatus {
+    const transferGECompleted = useTransferGEs(requirement);
     const completedMarkers = useAppSelector((state) => state.courseRequirements.completedMarkers);
+
+    const manuallyMarked = completedMarkers[requirement.label];
+
+    const allMarked = manuallyMarked || transferGECompleted > 0;
+
     const groupComplete = useGroupCompletionCheck(completed, requirement);
     const courseComplete = useCourseListCompletionCheck(completed, requirement);
 
@@ -353,7 +372,7 @@ export function useCompletionCheck(completed: CompletedCourseSet, requirement: P
         case 'Unit':
             return checkUnitCompletion(completed, requirement);
         case 'Marker':
-            return { completed: 0, done: completedMarkers[requirement.label], required: 0 };
+            return { completed: 0, done: allMarked, required: 0 };
     }
 }
 

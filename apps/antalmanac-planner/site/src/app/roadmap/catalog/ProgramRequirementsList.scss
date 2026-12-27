@@ -12,6 +12,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    margin-top: 4px;
 
     // prevents child element z index escaping (i.e. any child of this element
     // may not appear above any element outside of the .program-requirements element)
