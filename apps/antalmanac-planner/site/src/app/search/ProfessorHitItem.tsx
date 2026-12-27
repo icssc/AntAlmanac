@@ -2,7 +2,7 @@ import { CoursePreviewWithTerms } from '@peterportal/types';
 
 import './HitItem.scss';
 import { useRouter } from 'next/navigation';
-import { FC } from 'react';
+import { type FC, memo } from 'react';
 
 import ClickableDiv from '../../component/ClickableDiv/ClickableDiv';
 import { addDelimiter } from '../../helpers/util';
@@ -79,4 +79,4 @@ const ProfessorHitItem: FC<ProfessorHitItemProps> = (props: ProfessorHitItemProp
     );
 };
 
-export default ProfessorHitItem;
+export default memo(ProfessorHitItem);

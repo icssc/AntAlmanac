@@ -5,7 +5,7 @@ import './HitItem.scss';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import { Chip, IconButton } from '@mui/material';
 import { useRouter } from 'next/navigation';
-import { FC } from 'react';
+import { type FC, memo } from 'react';
 
 import ClickableDiv from '../../component/ClickableDiv/ClickableDiv';
 import { CourseSynopsis } from '../../component/CourseInfo/CourseInfo';
@@ -66,4 +66,4 @@ const CourseHitItem: FC<CourseHitItemProps> = (props) => {
     );
 };
 
-export default CourseHitItem;
+export default memo(CourseHitItem);
