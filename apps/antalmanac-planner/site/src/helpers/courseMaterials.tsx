@@ -23,7 +23,7 @@ const labelStyle: React.CSSProperties = {
     marginBottom: '16px',
 };
 
-const libraryLink = 'https://www.lib.uci.edu/affordable-initiatives/course-materials';
+const libraryLink = 'https://www.lib.uci.edu/find-use-borrow/textbooks-course-reserves/low-no-cost-course-materials';
 
 export default function MaterialsIcon({ showLabel = false }: MaterialsIconParams) {
     return (
