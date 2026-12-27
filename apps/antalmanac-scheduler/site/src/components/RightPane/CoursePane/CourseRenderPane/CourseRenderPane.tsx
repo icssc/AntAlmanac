@@ -141,7 +141,12 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
     }, [searchResponse, formData.term, courseColors, manualSearchEnabled]);
 
     const updateScheduleNames = () => {
-        setScheduleNames(AppStore.getScheduleNames());
+        const names = AppStore.getScheduleNames();
+        setScheduleNames((previous) =>
+            previous.length === names.length && previous.every((name, index) => name === names[index])
+                ? previous
+                : names
+        );
     };
 
     const hasRenderableCourseResults = courseData.some(isCourseEntry);
@@ -152,7 +157,13 @@ export function CourseRenderPane({ onDismissSearchResults }: CourseRenderPanePro
         isMultiGeSearch && searchResponse != null && !filterTakenCourses && !hasRenderableCourseResults;
 
     useEffect(() => {
+        // Undo and redo also emit this event when the schedule stays the same.
+        // Each visible color strip already tracks edits within its schedule.
+        let scheduleId = AppStore.getCurrentScheduleId();
         const changeColors = () => {
+            const nextId = AppStore.getCurrentScheduleId();
+            if (nextId === scheduleId) return;
+            scheduleId = nextId;
             setCourseColors(getCourseColors());
         };
 
