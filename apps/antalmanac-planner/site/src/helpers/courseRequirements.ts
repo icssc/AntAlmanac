@@ -294,16 +294,13 @@ function useCourseListCompletionCheck(
     completed: CompletedCourseSet,
     requirement: ProgramRequirement
 ): CompletionStatus {
-    const geCredits = useTransferredCredits().ge;
+    const transferGECompleted = useTransferGEs(requirement);
     if (requirement.requirementType !== 'Course') return { required: 0, completed: 0, done: false };
 
     const required = requirement.courseCount;
-    const applicableGE = getMatchingGECategory(requirement.label.trim());
-    const transferCompleted = geCredits.find((ge) => ge.geName === applicableGE)?.numberOfCourses ?? 0;
     const roadmapCompleted = requirement.courses.filter((c) => c in completed).length;
 
-    const completedCount = roadmapCompleted + transferCompleted;
-
+    const completedCount = roadmapCompleted + transferGECompleted;
     return { required, completed: completedCount, done: completedCount >= required };
 }
 
