@@ -1,5 +1,10 @@
 import type { CourseEvent, CustomEvent } from '$components/Calendar/types';
-import { calendarizeCourseEvents, calendarizeCustomEvents, calendarizeFinals } from '$stores/calendarizeHelpers';
+import {
+    calendarizeCourseEvents,
+    calendarizeCustomEvents,
+    calendarizeFinals,
+    getCalendarDate,
+} from '$stores/calendarizeHelpers';
 import type { AATerm, RepeatingCustomEvent, Schedule } from '@packages/antalmanac-types';
 import { describe, expect, test } from 'vitest';
 
@@ -97,8 +102,8 @@ describe('calendarize-helpers', () => {
             instructors: [],
             sectionCode: 'placeholderSectionCode',
             sectionType: 'Lec',
-            start: new Date(2018, 0, 1, 1, 2),
-            end: new Date(2018, 0, 1, 3, 4),
+            start: getCalendarDate(1, 1, 2),
+            end: getCalendarDate(1, 3, 4),
             finalExam: {
                 examStatus: 'SCHEDULED_FINAL',
                 dayOfWeek: 'Sun',
@@ -128,8 +133,8 @@ describe('calendarize-helpers', () => {
             instructors: [],
             sectionCode: 'placeholderSectionCode',
             sectionType: 'Lec',
-            start: new Date(2018, 0, 3, 1, 2),
-            end: new Date(2018, 0, 3, 3, 4),
+            start: getCalendarDate(3, 1, 2),
+            end: getCalendarDate(3, 3, 4),
             finalExam: {
                 examStatus: 'SCHEDULED_FINAL',
                 dayOfWeek: 'Sun',
@@ -159,8 +164,8 @@ describe('calendarize-helpers', () => {
             instructors: [],
             sectionCode: 'placeholderSectionCode',
             sectionType: 'Lec',
-            start: new Date(2018, 0, 5, 1, 2),
-            end: new Date(2018, 0, 5, 3, 4),
+            start: getCalendarDate(5, 1, 2),
+            end: getCalendarDate(5, 3, 4),
             finalExam: {
                 examStatus: 'SCHEDULED_FINAL',
                 dayOfWeek: 'Sun',
@@ -233,8 +238,8 @@ describe('calendarize-helpers', () => {
             eventKind: 'custom',
             customEventID: '0',
             color: '#000000',
-            start: new Date(2018, 0, 0, 1, 2),
-            end: new Date(2018, 0, 0, 3, 4),
+            start: getCalendarDate(0, 1, 2),
+            end: getCalendarDate(0, 3, 4),
             title: 'title',
             building: '',
             notes: '',
@@ -244,8 +249,8 @@ describe('calendarize-helpers', () => {
             eventKind: 'custom',
             customEventID: '0',
             color: '#000000',
-            start: new Date(2018, 0, 2, 1, 2),
-            end: new Date(2018, 0, 2, 3, 4),
+            start: getCalendarDate(2, 1, 2),
+            end: getCalendarDate(2, 3, 4),
             title: 'title',
             building: '',
             notes: '',
@@ -255,8 +260,8 @@ describe('calendarize-helpers', () => {
             eventKind: 'custom',
             customEventID: '0',
             color: '#000000',
-            start: new Date(2018, 0, 4, 1, 2),
-            end: new Date(2018, 0, 4, 3, 4),
+            start: getCalendarDate(4, 1, 2),
+            end: getCalendarDate(4, 3, 4),
             title: 'title',
             building: '',
             notes: '',
@@ -266,8 +271,8 @@ describe('calendarize-helpers', () => {
             eventKind: 'custom',
             customEventID: '0',
             color: '#000000',
-            start: new Date(2018, 0, 6, 1, 2),
-            end: new Date(2018, 0, 6, 3, 4),
+            start: getCalendarDate(6, 1, 2),
+            end: getCalendarDate(6, 3, 4),
             title: 'title',
             building: '',
             notes: '',
@@ -288,5 +293,10 @@ describe('calendarize-helpers', () => {
     test('calendarizeCustomEvents', () => {
         const result = calendarizeCustomEvents(customEvents);
         expect(result).toStrictEqual(calendarizedCustomEvents);
+    });
+
+    test('getCalendarDate', () => {
+        expect(getCalendarDate(1, 9, 30)).toEqual(new Date(2018, 0, 1, 9, 30));
+        expect(getCalendarDate(0)).toEqual(new Date(2017, 11, 31));
     });
 });

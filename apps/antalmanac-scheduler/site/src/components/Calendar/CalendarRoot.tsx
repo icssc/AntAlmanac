@@ -5,17 +5,18 @@ import './calendar.css';
 import { CalendarEventPopover } from '$components/Calendar/CalendarEvent/CalendarEventPopover';
 import { CalendarEventTile } from '$components/Calendar/CalendarEvent/CalendarEventTile';
 import { CalendarEventWrapper } from '$components/Calendar/CalendarEvent/CalendarEventWrapper';
-import { CALENDAR_BASE_DATE, createSkeletonEvents } from '$components/Calendar/Skeleton/skeletonHelpers';
+import { createSkeletonEvents } from '$components/Calendar/Skeleton/skeletonHelpers';
 import { TbaCalendarCard } from '$components/Calendar/TbaCalendarCard';
 import { type CalendarEvent, type SkeletonEvent, isCourseEvent, isSkeletonEvent } from '$components/Calendar/types';
 import { EmptyState } from '$components/EmptyState';
 import { useIsMobile } from '$hooks/useIsMobile';
 import { useSectionThemeAssignments } from '$hooks/useSectionThemeAssignments';
 import { removeLocalStorageSkeletonBlueprint, setLocalStorageSkeletonBlueprint } from '$lib/localStorage';
+import { useScheduleViewSource } from '$lib/schedule/ScheduleViewContext';
 import { applyThemeToCalendarEvents } from '$lib/sectionThemes';
 import { TAB_HREF } from '$lib/tabs/tabs';
 import { getDefaultTerm } from '$lib/term';
-import AppStore from '$stores/AppStore';
+import { CALENDAR_BASE_DATE, getCalendarDate } from '$stores/calendarizeHelpers';
 import { useHiddenCoursesStore } from '$stores/HiddenCoursesStore';
 import { useHoveredStore } from '$stores/HoveredStore';
 import { useScheduleComponentsToggleStore } from '$stores/ScheduleComponentsToggleStore';
@@ -50,7 +51,7 @@ const CALENDAR_COMPONENTS: Components<CalendarEvent, object> = {
     event: CalendarEventTile,
     eventWrapper: CalendarEventWrapper,
 };
-const CALENDAR_MAX_DATE = new Date(2018, 0, 1, 23);
+const CALENDAR_MAX_DATE = getCalendarDate(1, 23);
 const noop = () => {};
 
 interface CalendarGridProps {
@@ -59,13 +60,16 @@ interface CalendarGridProps {
 
 export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => {
     const router = useRouter();
-    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() => AppStore.schedule.getCurrentCourses());
+    const scheduleSource = useScheduleViewSource();
+    const [currentScheduleCourses, setCurrentScheduleCourses] = useState(() => scheduleSource.getCurrentCourses());
     const [currentScheduleCustomEvents, setCurrentScheduleCustomEvents] = useState(() =>
-        AppStore.schedule.getCurrentCustomEvents()
+        scheduleSource.getCurrentCustomEvents()
     );
-    const [rawEventsInCalendar, setEventsInCalendar] = useState(() => AppStore.getEventsInCalendar());
-    const [rawFinalsEventsInCalendar, setFinalEventsInCalendar] = useState(() => AppStore.getFinalEventsInCalendar());
-    const [currentScheduleId, setCurrentScheduleId] = useState(() => AppStore.getCurrentScheduleId());
+    const [rawEventsInCalendar, setEventsInCalendar] = useState(() => scheduleSource.getEventsInCalendar());
+    const [rawFinalsEventsInCalendar, setFinalEventsInCalendar] = useState(() =>
+        scheduleSource.getFinalEventsInCalendar()
+    );
+    const [currentScheduleId, setCurrentScheduleId] = useState(() => scheduleSource.getCurrentScheduleId());
 
     const theme = useTheme();
     const isMilitaryTime = useTimeFormatStore((store) => store.isMilitaryTime);
@@ -100,6 +104,8 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
               ? [...eventsInCalendar, ...hoveredCalendarizedCourses]
               : eventsInCalendar;
 
+        if (!scheduleSource.appliesCourseVisibility) return raw;
+
         return raw.filter((e) => {
             if (!isCourseEvent(e)) return true;
             const visibility: VisibilityState =
@@ -115,6 +121,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
         showFinalsSchedule,
         currentScheduleId,
         visibilityMap,
+        scheduleSource.appliesCourseVisibility,
     ]);
 
     useEffect(() => {
@@ -156,15 +163,16 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
      */
     const startTime = useMemo(() => {
         const validHours = events.map((event) => event.start.getHours()).filter(Number.isFinite);
-        return new Date(2018, 0, 1, Math.min(7, ...validHours, 7));
+        return getCalendarDate(1, Math.min(7, ...validHours, 7));
     }, [events]);
 
     const eventStyleGetter = useCallback(
         (event: CalendarEvent | SkeletonEvent) => {
-            const visibility: VisibilityState = isCourseEvent(event)
-                ? (visibilityMap[currentScheduleId]?.[scheduleSectionKey(event.term, event.sectionCode)] ??
-                  VisibilityState.Visible)
-                : VisibilityState.Visible;
+            const visibility: VisibilityState =
+                isCourseEvent(event) && scheduleSource.appliesCourseVisibility
+                    ? (visibilityMap[currentScheduleId]?.[scheduleSectionKey(event.term, event.sectionCode)] ??
+                      VisibilityState.Visible)
+                    : VisibilityState.Visible;
 
             const style =
                 visibility === VisibilityState.Outlined
@@ -190,7 +198,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
 
             return isSkeletonEvent(event) ? { style, className: 'calendar-loading-event' } : { style };
         },
-        [currentScheduleId, theme, visibilityMap]
+        [currentScheduleId, theme, visibilityMap, scheduleSource.appliesCourseVisibility]
     );
 
     const colorContrastSufficient = (bg: string) => {
@@ -256,7 +264,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
     const calendarView = shouldShowWeekView ? Views.WEEK : Views.WORK_WEEK;
 
     const finalsDateFormat = isMobile ? 'M/dd' : 'eee M/dd';
-    const date = showFinalsSchedule ? finalsDate : new Date(2018, 0, 1);
+    const date = showFinalsSchedule ? finalsDate : getCalendarDate(1);
 
     const formats = useMemo(
         () => ({
@@ -277,25 +285,22 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
 
     useEffect(() => {
         const updateEventsInCalendar = () => {
-            setCurrentScheduleId(AppStore.getCurrentScheduleId());
-            setEventsInCalendar(AppStore.getEventsInCalendar());
-            setFinalEventsInCalendar(AppStore.getFinalEventsInCalendar());
-            setCurrentScheduleCourses(AppStore.schedule.getCurrentCourses());
-            setCurrentScheduleCustomEvents(AppStore.schedule.getCurrentCustomEvents());
+            setCurrentScheduleId(scheduleSource.getCurrentScheduleId());
+            setEventsInCalendar(scheduleSource.getEventsInCalendar());
+            setFinalEventsInCalendar(scheduleSource.getFinalEventsInCalendar());
+            setCurrentScheduleCourses(scheduleSource.getCurrentCourses());
+            setCurrentScheduleCustomEvents(scheduleSource.getCurrentCustomEvents());
         };
 
-        AppStore.on('addedCoursesChange', updateEventsInCalendar);
-        AppStore.on('customEventsChange', updateEventsInCalendar);
-        AppStore.on('colorChange', updateEventsInCalendar);
-        AppStore.on('currentScheduleIndexChange', updateEventsInCalendar);
+        updateEventsInCalendar();
 
-        return () => {
-            AppStore.off('addedCoursesChange', updateEventsInCalendar);
-            AppStore.off('customEventsChange', updateEventsInCalendar);
-            AppStore.off('colorChange', updateEventsInCalendar);
-            AppStore.off('currentScheduleIndexChange', updateEventsInCalendar);
-        };
-    }, []);
+        return scheduleSource.subscribe(updateEventsInCalendar, [
+            'addedCoursesChange',
+            'customEventsChange',
+            'colorChange',
+            'currentScheduleIndexChange',
+        ]);
+    }, [scheduleSource]);
 
     return (
         <Box
@@ -316,7 +321,7 @@ export const CalendarGrid = memo(({ showFinalsSchedule }: CalendarGridProps) => 
                     // Override react-big-calendar's .rbc-today light-blue bg in dark mode
                     '& .rbc-today': {
                         ...theme.applyStyles('dark', {
-                            backgroundColor: theme.vars.palette.background.paper,
+                            backgroundColor: `${theme.vars.palette.background.paper} !important`,
                         }),
                     },
                 })}
