@@ -8,8 +8,9 @@ import { ArrowBack, ArrowForward } from '@mui/icons-material';
 import { Box, Card, CardContent, CardHeader, IconButton, Skeleton, Tooltip, Typography } from '@mui/material';
 import type { AATerm } from '@packages/antalmanac-types';
 import type { WebsocSectionType } from '@packages/anteater-api/types';
+import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 const EnrollmentHistoryPopoverChart = dynamic(
     () => import('./EnrollmentHistoryPopoverChart').then((m) => ({ default: m.EnrollmentHistoryPopoverChart })),
@@ -85,67 +86,69 @@ export function EnrollmentHistoryPopover({
     const termIndex = sortedTerms?.findIndex((t) => t.shortName === selectedTerm.shortName) ?? -1;
 
     const utils = trpcReact.useUtils();
-    const [olderTerm, setOlderTerm] = useState<AATerm | null>();
-    const [newerTerm, setNewerTerm] = useState<AATerm | null>();
 
-    const canSearch = termIndex >= 0;
-    const termsPending = isTermsLoading || canSearch;
+    const findTermWithData = async (
+        from: number,
+        step: 1 | -1,
+        loadAhead = TERMS_TO_LOAD_AHEAD
+    ): Promise<AATerm | null> => {
+        const terms = sortedTerms ?? [];
 
-    useEffect(() => {
-        if (!sortedTerms || termIndex < 0) {
-            return;
-        }
-
-        let cancelled = false;
-
-        const findTermWithData = async (step: 1 | -1, setTerm: (t?: AATerm | null) => void) => {
-            setTerm(undefined);
-            let found = 0;
-
-            for (let i = termIndex + step; i >= 0 && i < sortedTerms.length; i += step) {
-                const t = sortedTerms[i];
-                const data = await utils.enrollHist.get
-                    .fetch({
+        for (let i = from + step; i >= 0 && i < terms.length; i += step) {
+            const t = terms[i];
+            const data = await utils.enrollHist.get
+                .fetch(
+                    {
                         department,
                         courseNumber,
                         sectionType,
                         year: t.year,
                         quarter: t.quarter,
                         sectionCode: t.shortName === term.shortName ? sectionCode : undefined,
-                    })
-                    .catch(() => undefined);
+                    },
+                    { staleTime: canTermEnrollmentChange(t) ? 60_000 : Infinity }
+                )
+                .catch(() => undefined);
 
-                if (cancelled) return;
-
-                if (!data) {
-                    if (found === 0) setTerm(t);
-                    return;
-                }
-
-                if (data.length > 0) {
-                    found++;
-                    if (found === 1) setTerm(t);
-                    if (found === TERMS_TO_LOAD_AHEAD) return;
-                }
+            if (!data) {
+                return t;
             }
 
-            if (found === 0) setTerm(null);
-        };
+            if (data.length > 0) {
+                if (loadAhead > 0) {
+                    void findTermWithData(i, step, loadAhead - 1);
+                }
+                return t;
+            }
+        }
 
-        void findTermWithData(-1, setOlderTerm);
-        void findTermWithData(1, setNewerTerm);
+        return null;
+    };
 
-        return () => {
-            cancelled = true;
-        };
-    }, [sortedTerms, termIndex, utils, department, courseNumber, sectionType, term, sectionCode]);
+    const neighborKey = [department, courseNumber, sectionType, selectedTerm.shortName, term.shortName, sectionCode];
+
+    const { data: olderTerm, isLoading: isOlderLoading } = useQuery({
+        queryKey: ['enrollmentHistoryNeighbor', 'older', ...neighborKey],
+        queryFn: () => findTermWithData(termIndex, -1),
+        enabled: termIndex >= 0,
+    });
+
+    const { data: newerTerm, isLoading: isNewerLoading } = useQuery({
+        queryKey: ['enrollmentHistoryNeighbor', 'newer', ...neighborKey],
+        queryFn: () => findTermWithData(termIndex, 1),
+        enabled: termIndex >= 0,
+    });
 
     const handleBack = () => {
-        if (olderTerm) setSelectedTerm(olderTerm);
+        if (olderTerm) {
+            setSelectedTerm(olderTerm);
+        }
     };
 
     const handleForward = () => {
-        if (newerTerm) setSelectedTerm(newerTerm);
+        if (newerTerm) {
+            setSelectedTerm(newerTerm);
+        }
     };
 
     const headerAction = (
@@ -155,7 +158,7 @@ export function EnrollmentHistoryPopover({
                     <IconButton
                         size="small"
                         onClick={handleBack}
-                        loading={termsPending && olderTerm === undefined}
+                        loading={isTermsLoading || isOlderLoading}
                         disabled={!olderTerm}
                     >
                         <ArrowBack />
@@ -167,7 +170,7 @@ export function EnrollmentHistoryPopover({
                     <IconButton
                         size="small"
                         onClick={handleForward}
-                        loading={termsPending && newerTerm === undefined}
+                        loading={isTermsLoading || isNewerLoading}
                         disabled={!newerTerm}
                     >
                         <ArrowForward />
