@@ -38,7 +38,7 @@ export function EnrollmentHistoryPopover({
 }: EnrollmentHistoryPopoverProps) {
     const predecessorLabel = getRenamedCoursesLabel(department, courseNumber);
 
-    const { data: sortedTerms } = trpcReact.enrollHist.terms.useQuery(
+    const { data: sortedTerms, isPlaceholderData: isTermsLoading } = trpcReact.enrollHist.terms.useQuery(
         { department, courseNumber },
         { select: sortOldestTermsFirst, placeholderData: [] }
     );
@@ -85,15 +85,20 @@ export function EnrollmentHistoryPopover({
     const termIndex = sortedTerms?.findIndex((t) => t.shortName === selectedTerm.shortName) ?? -1;
 
     const utils = trpcReact.useUtils();
-    const [olderTerm, setOlderTerm] = useState<AATerm>();
-    const [newerTerm, setNewerTerm] = useState<AATerm>();
+    const [olderTerm, setOlderTerm] = useState<AATerm | null>();
+    const [newerTerm, setNewerTerm] = useState<AATerm | null>();
+
+    const canSearch = termIndex >= 0;
+    const termsPending = isTermsLoading || canSearch;
 
     useEffect(() => {
-        if (!sortedTerms || termIndex < 0) return;
+        if (!sortedTerms || termIndex < 0) {
+            return;
+        }
 
         let cancelled = false;
 
-        const findTermWithData = async (step: 1 | -1, setTerm: (t?: AATerm) => void) => {
+        const findTermWithData = async (step: 1 | -1, setTerm: (t?: AATerm | null) => void) => {
             setTerm(undefined);
             let found = 0;
 
@@ -123,6 +128,8 @@ export function EnrollmentHistoryPopover({
                     if (found === TERMS_TO_LOAD_AHEAD) return;
                 }
             }
+
+            if (found === 0) setTerm(null);
         };
 
         void findTermWithData(-1, setOlderTerm);
@@ -145,14 +152,24 @@ export function EnrollmentHistoryPopover({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Tooltip title="Older Graph">
                 <span>
-                    <IconButton size="small" onClick={handleBack} disabled={loading || !olderTerm}>
+                    <IconButton
+                        size="small"
+                        onClick={handleBack}
+                        loading={termsPending && olderTerm === undefined}
+                        disabled={!olderTerm}
+                    >
                         <ArrowBack />
                     </IconButton>
                 </span>
             </Tooltip>
             <Tooltip title="Newer Graph">
                 <span>
-                    <IconButton size="small" onClick={handleForward} disabled={loading || !newerTerm}>
+                    <IconButton
+                        size="small"
+                        onClick={handleForward}
+                        loading={termsPending && newerTerm === undefined}
+                        disabled={!newerTerm}
+                    >
                         <ArrowForward />
                     </IconButton>
                 </span>
