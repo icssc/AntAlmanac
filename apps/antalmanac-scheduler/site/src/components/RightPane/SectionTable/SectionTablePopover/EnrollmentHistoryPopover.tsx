@@ -90,11 +90,14 @@ export function EnrollmentHistoryPopover({
     const findTermWithData = async (
         from: number,
         step: 1 | -1,
+        signal: AbortSignal,
         loadAhead = TERMS_TO_LOAD_AHEAD
     ): Promise<AATerm | null> => {
         const terms = sortedTerms ?? [];
 
         for (let i = from + step; i >= 0 && i < terms.length; i += step) {
+            signal.throwIfAborted();
+
             const t = terms[i];
             const data = await utils.enrollHist.get
                 .fetch(
@@ -110,13 +113,15 @@ export function EnrollmentHistoryPopover({
                 )
                 .catch(() => undefined);
 
+            signal.throwIfAborted();
+
             if (!data) {
                 return t;
             }
 
             if (data.length > 0) {
                 if (loadAhead > 0) {
-                    void findTermWithData(i, step, loadAhead - 1);
+                    void findTermWithData(i, step, signal, loadAhead - 1).catch(() => {});
                 }
                 return t;
             }
@@ -129,13 +134,13 @@ export function EnrollmentHistoryPopover({
 
     const { data: olderTerm, isLoading: isOlderLoading } = useQuery({
         queryKey: ['enrollmentHistoryNeighbor', 'older', ...neighborKey],
-        queryFn: () => findTermWithData(termIndex, -1),
+        queryFn: ({ signal }) => findTermWithData(termIndex, -1, signal),
         enabled: termIndex >= 0,
     });
 
     const { data: newerTerm, isLoading: isNewerLoading } = useQuery({
         queryKey: ['enrollmentHistoryNeighbor', 'newer', ...neighborKey],
-        queryFn: () => findTermWithData(termIndex, 1),
+        queryFn: ({ signal }) => findTermWithData(termIndex, 1, signal),
         enabled: termIndex >= 0,
     });
 
