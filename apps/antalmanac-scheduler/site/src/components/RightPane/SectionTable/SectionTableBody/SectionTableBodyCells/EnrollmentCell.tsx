@@ -93,6 +93,7 @@ export const EnrollmentCell = ({ section, course }: EnrollmentCellProps) => {
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             >
                 <EnrollmentHistoryPopover
+                    key={course.term.shortName}
                     sectionType={section.sectionType}
                     department={course.deptCode}
                     courseNumber={course.courseNumber}
